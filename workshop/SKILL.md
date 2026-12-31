@@ -16,6 +16,7 @@ Files here:
 - `scripts/test_tilt.py`: plays rounds with simulated tilting (needs Playwright).
 - `scripts/test_bonus.py`: plays the bonus round.
 - `scripts/test_offline.py` and `assets/offline/`: the version that plays with no internet.
+- `assets/drama.mp3`: the orchestra cue before a bonus question, made by `scripts/sound/drama.py` from public domain (CC0) samples. The build puts it in `sounds.js`.
 - `assets/template.html`: the game page. Leave it alone unless the user asks for a change to the game itself; then run the test again.
 
 The page also has a "Make a new pack" button that writes simple packs itself. Packs made here are better researched and have their own picture.
@@ -93,7 +94,7 @@ Write `quiz/<pack id>.json` beside `new.js`: `{"Game Boy":[[1,"Which puzzle game
 1. Run `node <this skill's folder>/scripts/build.mjs out --link <artifact link> new.js current.js`. New packs go first in the menu. Fix every error.
 2. If Playwright is available, run `python3 <this skill's folder>/scripts/test_tilt.py out shots` and look at the menu and the new pack.
 3. **Adding a pack:** publish only `out/packs.js` to the existing artifact, with `out/quiz-<pack id>.js` for each question file that is new or changed. Leave its `index.html` alone; it may be newer than the template here.
-4. **No game yet:** publish `out/index.html`, `out/packs.js` and every `out/quiz-*.js` as a new private artifact titled "Tilt Trivia". Then build again with its link and publish `index.html` once more. Then declare these capabilities, all of them:
+4. **No game yet:** publish `out/index.html`, `out/packs.js`, `out/sounds.js` and every `out/quiz-*.js` as a new private artifact titled "Tilt Trivia". Then build again with its link and publish `index.html` once more. Then declare these capabilities, all of them:
    `{"motion": {}, "ui": {"claims": "all"}, "sample": {"webSearch": true}, "db": {"rules": [{"path": "", "read": "view", "write": "admin"}]}}`
 
 Packs made with the button live in the page's database, not in `packs.js`. Don't touch them unless asked.
