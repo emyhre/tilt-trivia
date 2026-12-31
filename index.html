@@ -36,13 +36,15 @@ h2{font-size:18px;font-weight:700;margin:20px 0 8px}
 .pack{position:relative;height:124px;border-radius:24px;overflow:hidden;text-align:left;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between}
 .pack b{font-size:27px;line-height:1.02;font-weight:800;width:50%;overflow-wrap:break-word}
 .pack.plain b{width:88%}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}.testSound{display:inline-flex;align-items:center;gap:7px;flex:none;font-size:16px;padding:0 14px}#home .testSound{margin-top:14px}#home h1{font-size:clamp(30px,9vw,44px)}
+#toast{position:fixed;left:18px;right:18px;top:calc(76px + env(safe-area-inset-top,0px));max-width:584px;margin:0 auto;z-index:6;background:var(--snow);color:#1d1a1a;border-radius:18px;padding:14px 16px;font-weight:700;line-height:1.3;box-shadow:0 8px 30px #0007}
 #home .body{padding-top:0}#home h1{padding-top:14px}
 #sorts{position:sticky;top:0;z-index:2;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -18px 0;padding:8px 18px;background:var(--bg)}
 #sorts::-webkit-scrollbar{display:none}#sorts button{flex:none}#packs{margin-top:8px}
 .pack span{font-size:15px;font-weight:700}
 .pack svg{position:absolute;right:-6px;bottom:-2px;width:56%;height:112%}
 </style>
-<div id="home" class="view" hidden><div class="body"><h1>Tilt Trivia</h1><p style="margin-top:6px;font-size:19px">Pick a pack. Your friends give the clues.</p>
+<div id="home" class="view" hidden><div class="body"><div class="top"><h1>Tilt Trivia</h1><button class="quiet testSound"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Test sound</button></div><p style="margin-top:6px;font-size:19px">Pick a pack. Your friends give the clues.</p>
  <div class="row" id="sorts" role="group" aria-label="Choose packs"></div>
  <p id="noPlays" style="margin-top:14px" hidden>Play a round and your favorites will show up here, most played first.</p>
  <div id="packs"></div><p id="noMake" role="status" hidden></p><div class="row" id="upRow" style="margin-top:12px" hidden><button id="update">Check for new packs</button></div></div>
@@ -57,7 +59,7 @@ h2{font-size:18px;font-weight:700;margin:20px 0 8px}
 #url{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;font-size:15px}
 </style>
 <div id="setup" class="view" hidden><div class="body">
- <button class="quiet" id="toHome">All packs</button>
+ <div class="top"><button class="quiet" id="toHome">All packs</button><button class="quiet testSound"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Test sound</button></div>
  <svg class="hero" id="hero" viewBox="0 0 300 180" aria-hidden="true"></svg>
  <h1 id="name"></h1>
  <div id="note" hidden><p id="msg"></p><p id="url" hidden></p><button id="copy" hidden>Copy link</button><button id="thumbs">Play with thumbs</button></div>
@@ -129,6 +131,7 @@ h2{font-size:18px;font-weight:700;margin:20px 0 8px}
  <h1 style="margin-top:16px">Leaderboard</h1><p style="margin:6px 0 16px">Each round length has its own ranking. Scores drop off after 24 hours.</p>
  <div class="row" id="lens" role="group" aria-label="Round length" style="margin-bottom:14px"></div>
  <ol class="ranks" id="ranks2"></ol><div class="row" style="margin-top:20px"><button id="wipe">Start a new leaderboard</button></div></div></div>
+<p id="toast" role="status" hidden></p>
 <canvas id="confetti" hidden aria-hidden="true"></canvas>
 <video id="awake" playsinline loop hidden src="data:video/mp4;base64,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ZWY9MCBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTAgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9MCB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIHN0aXRjaGFibGU9MSBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTIgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD0xMCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBf///w9FAAE9/4ABGCAHARggBwEYIAcBGCAHAAAABUGaIBf1ARggBwEYIAcBGCAHARggBwAAAAVBmkAX9QEYIAcBGCAHARggBwEYIAcAAAAFQZpgFfUBGCAHARggBwEYIAcBGCAH"></video>
 <script>const PACKS=[],PACK=p=>PACKS.push(p);</script>
@@ -245,7 +248,18 @@ else (async()=>{try{sample=await window.claude?.use?.('sample')??null}catch(e){}
 
 // ---- Sound ----
 let ac;
-const wake=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
+// iPhones cut a page's sound off after a call, a lock or a switch to another app, and often don't give it back. So after any of those, the next tap builds the sound again from nothing.
+let stale=false;
+const wake=fresh=>{try{const a=navigator.audioSession;if(a){if(stale||fresh)a.type='auto';a.type='playback'}}catch(e){}
+ try{if(ac&&(fresh||stale||ac.state=='closed')){ac.close().catch(()=>{});ac=null}stale=false;
+  ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume().catch(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start()}catch(e){}};
+// Is the sound clock really moving? A cut-off one can still claim to be running.
+const alive=async()=>{const a=ac,t=a?.currentTime;await new Promise(d=>setTimeout(d,350));return !!a&&a==ac&&a.state=='running'&&a.currentTime>t};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stale=true});addEventListener('pageshow',e=>{if(e.persisted)stale=true});
+for(const e of ['touchend','click'])document.addEventListener(e,()=>{if(ac&&(stale||ac.state!='running'))wake()},true);
+let hush;const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(hush);hush=setTimeout(()=>$('toast').hidden=true,6000)};
+const testSound=async()=>{st.sound=true;saveSt();if(DECK)chips();wake(true);S.good();toast('Playing a bell...');toast(await alive()?"You should hear a bell. If you don't, turn the volume up and check that the sound isn't going to Bluetooth.":'The sound was stuck. Tap Test sound once more.')};
+for(const b of document.querySelectorAll('.testSound'))b.onclick=testSound;
 const tone=(f,at,len,{type='triangle',to=f,vol=.35}={})=>{if(!ac||!st.sound)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.03)};
 // A struck bell: a pure tone plus higher partials that each fade sooner than the one below
 const bell=(f,at,vol,ring)=>{for(const [m,v,l] of [[1,1,1],[1.003,.35,.95],[2,.45,.7],[3.01,.22,.42],[4.2,.14,.22],[5.43,.08,.12]]){if(!ac||!st.sound)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain(),d=ring*l;o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}};
@@ -301,7 +315,7 @@ const pool=()=>DECK.topics.filter(t=>ps.topics.includes(t.id)).flatMap(t=>t.word
 const draw=()=>{let all=pool(),p=all.filter(x=>!ps.used.includes(x.w));if(!p.length){const mine=new Set(all.map(x=>x.w)),now=new Set(log.map(x=>x.w));ps.used=ps.used.filter(w=>!mine.has(w)||now.has(w));p=all.filter(x=>!ps.used.includes(x.w));if(!p.length)p=all}
  cur=p[Math.random()*p.length|0];ps.used.push(cur.w);save();$('play').className='';const t=TOP[cur.t];$('play').style.setProperty('--c',t.bg);$('stage').style.setProperty('--t',t.fg);say(cur.w)};
 const sides=on=>$('yes').hidden=$('no').hidden=!on;
-const place=()=>{show('play');phase='place';level=0;log=[];sides(false);$('clock').textContent='';$('play').className='';$('play').style.setProperty('--c','var(--bg)');$('stage').style.setProperty('--t','var(--snow)');
+const place=()=>{alive().then(ok=>{if(!ok)stale=true});show('play');phase='place';level=0;log=[];sides(false);$('clock').textContent='';$('play').className='';$('play').style.setProperty('--c','var(--bg)');$('stage').style.setProperty('--t','var(--snow)');
  const tap=mode=='thumbs';st.hold=='head'?say('Turn it sideways, onto your forehead',tap?'Then someone taps the screen to start.':'Hold still and the countdown starts.'):say('Turn the screen to your friends',tap?'Then someone taps the screen to start.':'Hold it upright in front of you. The countdown starts by itself.')};
 // In front of you gets longer, so there's time to turn the screen away
 const count=()=>{phase='count';let n=st.hold=='hand'?5:3;const step=()=>{if(phase!='count')return;if(n){say(String(n),st.hold=='hand'?'Screen to your friends':'');S.count();n--;ready=setTimeout(step,1000)}else go()};step()};
@@ -350,7 +364,7 @@ const party=n=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
 const stop=()=>{clearInterval(timer);clearTimeout(ready);clearTimeout(tapNext)};
 $('yes').onclick=e=>{e.stopPropagation();mark(true)};$('no').onclick=e=>{e.stopPropagation();mark(false)};
 $('end').onclick=e=>{e.stopPropagation();stop();if(phase=='place'||phase=='count'){phase='idle';letOff();show('setup')}else{if(phase=='play')log.push({...cur,r:'left'});finish()}};
-$('play').onclick=()=>{if(phase=='place')count();else if(phase=='paused'){phase='play';armed=false;last=performance.now();timer=setInterval(tick,100);sides(mode=='thumbs');stayOn();ac?.resume();say(cur.w)}};
+$('play').onclick=()=>{if(phase=='place')count();else if(phase=='paused'){phase='play';armed=false;last=performance.now();timer=setInterval(tick,100);sides(mode=='thumbs');stayOn();wake();say(cur.w)}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(phase=='count'){stop();place()}else if(phase=='play'||phase=='flash'){stop();if(phase=='flash')draw();phase='paused';sides(false);say('Paused','Tap to carry on')}});
 let busy=false;
 const start=async()=>{if(busy)return;busy=true;wake();stayOn();mode='tilt';const b=$('start');b.textContent='Checking tilt';const ok=await tiltReady();b.textContent='Start';busy=false;if(ok){$('note').hidden=true;place()}else{letOff();show('setup');noTilt()}};
