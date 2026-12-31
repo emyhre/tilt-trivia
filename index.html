@@ -40,7 +40,7 @@ h2{font-size:18px;font-weight:700;margin:20px 0 8px}
 .pack svg{position:absolute;right:-6px;bottom:-2px;width:56%;height:112%}
 </style>
 <div id="home" class="view" hidden><div class="body"><h1>Tilt Trivia</h1><p style="margin-top:6px;font-size:19px">Pick a pack. Your friends give the clues.</p>
- <div id="packs"></div><p id="noMake" hidden></p></div>
+ <div id="packs"></div><p id="noMake" role="status" hidden></p><div class="row" id="upRow" style="margin-top:12px" hidden><button id="update">Check for new packs</button></div></div>
  <div class="foot"><button class="big" id="toMake">Make a new pack</button><button class="quiet" id="toBoard" hidden>Leaderboard</button><button class="quiet" id="toPaste" hidden>Add a copied pack</button></div></div>
 <style>
 .hero{display:block;width:100%;height:clamp(110px,22vh,190px);margin:4px 0 10px}
@@ -102,6 +102,7 @@ h2{font-size:18px;font-weight:700;margin:20px 0 8px}
 <div id="play" hidden><div id="stage"><div id="clock"></div><div id="word" aria-live="assertive"></div><div id="sub"></div>
  <button class="side" id="yes">Got it</button><button class="side" id="no">Pass</button><button id="end">End</button></div></div>
 <style>
+@media(display-mode:standalone){#home h1{margin-top:14px}}
 #score{text-align:center;font-size:150px;line-height:.95}
 #line{text-align:center;font-size:27px;line-height:1.15;font-weight:800;text-wrap:balance}
 .ranks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -216,8 +217,13 @@ $('addPack').onclick=()=>{let p=null;try{p=clean(JSON.parse($('packText').value.
  MADE=[...MADE.filter(x=>x.id!=p.id),p];gone.delete(p.id);stash();menu();$('packText').value='';openPack(p.id)};
 if(OFFLINE){$('toMake').hidden=true;$('toPaste').hidden=false;$('noMake').hidden=false;const note=t=>$('noMake').textContent=t;
  if(!('serviceWorker' in navigator))note("This browser can't save the game for offline play.");
- else{note(navigator.serviceWorker.controller?'Saved on this phone. Plays with no internet.':'Saving for offline play. Keep this open for a moment.');navigator.storage?.persist?.().catch(()=>{});
-  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>note('Saved on this phone. Plays with no internet.'),()=>{if(!navigator.serviceWorker.controller)note("Couldn't save for offline play yet. Open this again with a better signal.")})}}
+ else{const sw=navigator.serviceWorker,SAVED='Saved on this phone. Plays with no internet.';let had=!!sw.controller,ready=false,reg=null,busy=false;note(had?SAVED:'Saving for offline play. Keep this open for a moment.');navigator.storage?.persist?.().catch(()=>{});
+  // A finished update shows as soon as nobody is playing
+  const swap=()=>{if(ready&&!$('home').hidden)location.reload()};new MutationObserver(swap).observe($('home'),{attributes:true,attributeFilter:['hidden']});
+  sw.addEventListener('controllerchange',()=>{if(had){ready=true;note('New version ready.');swap()}else{had=true;note(SAVED);$('upRow').hidden=false}});
+  const follow=w=>{if(!w)return;note(had?'Downloading the new version. Keep this open.':'Saving for offline play. Keep this open for a moment.');w.addEventListener('statechange',()=>{if(w.state=='redundant'&&!ready)note((had?'The connection dropped partway through the update.':"Couldn't finish saving for offline play.")+' What arrived is kept. Tap Check for new packs to carry on.')})};
+  const check=async asked=>{if(busy||ready)return;busy=true;$('update').disabled=true;if(asked)note('Checking...');try{reg??=await sw.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>follow(r.installing));follow(r.installing);return r});await reg.update();if(asked&&!reg.installing&&!reg.waiting&&!ready)note('You have the newest packs.')}catch(e){if(asked||!had)note("Couldn't check. Try again with a better signal."+(had?' Your saved packs still work.':''))}finally{busy=false;$('update').disabled=false;$('upRow').hidden=false}};
+  $('update').onclick=()=>check(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check(false)});check(false)}}
 else (async()=>{try{sample=await window.claude?.use?.('sample')??null}catch(e){}$('toMake').parentElement.hidden=!sample;if(!sample){$('noMake').hidden=false;$('noMake').textContent="Making packs needs Claude, which this view can't reach."}})();
 
 // ---- Sound ----
