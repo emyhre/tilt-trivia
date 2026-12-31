@@ -41,7 +41,7 @@ h2{font-size:18px;font-weight:700;margin:20px 0 8px}
 </style>
 <div id="home" class="view" hidden><div class="body"><h1>Tilt Trivia</h1><p style="margin-top:6px;font-size:19px">Pick a pack. Your friends give the clues.</p>
  <div id="packs"></div><p id="noMake" hidden></p></div>
- <div class="foot"><button class="big" id="toMake">Make a new pack</button><button class="quiet" id="toPaste" hidden>Add a copied pack</button></div></div>
+ <div class="foot"><button class="big" id="toMake">Make a new pack</button><button class="quiet" id="toBoard" hidden>Leaderboard</button><button class="quiet" id="toPaste" hidden>Add a copied pack</button></div></div>
 <style>
 .hero{display:block;width:100%;height:clamp(110px,22vh,190px);margin:4px 0 10px}
 .hold{border-radius:20px;background:var(--btn);padding:12px 10px;text-align:center;line-height:1.2;font-weight:700}
@@ -63,7 +63,6 @@ h2{font-size:18px;font-weight:700;margin:20px 0 8px}
  </div>
  <p id="how" style="margin-top:12px"></p>
  <h2>Words</h2><div class="row" id="topics" role="group" aria-label="Words"></div>
- <h2>Round length</h2><div class="row" id="times" role="group" aria-label="Round length"></div>
  <h2>Sound</h2><div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="test">Hear right</button><button id="testPass">Hear pass</button></div>
  <div id="mine" hidden><h2>This pack</h2><div class="row"><button id="copyPack">Copy pack</button><button id="drop">Delete pack</button></div><p id="copied" role="status" style="margin-top:8px"></p></div>
  <p style="margin-top:20px"><claude-share></claude-share></p></div>
@@ -102,9 +101,27 @@ h2{font-size:18px;font-weight:700;margin:20px 0 8px}
  <div class="foot"><button class="big" id="addPack">Add to my packs</button></div></div>
 <div id="play" hidden><div id="stage"><div id="clock"></div><div id="word" aria-live="assertive"></div><div id="sub"></div>
  <button class="side" id="yes">Got it</button><button class="side" id="no">Pass</button><button id="end">End</button></div></div>
-<div id="done" class="view" hidden><div class="body"><p id="score"></p><p id="line" style="font-size:22px;font-weight:700"></p><p id="rounds" style="margin-top:6px"></p>
- <p id="fix" style="margin-top:14px">Tap a word if the tilt got it wrong.</p><ul class="list" id="list"></ul></div>
+<style>
+#score{text-align:center;font-size:150px;line-height:.95}
+#line{text-align:center;font-size:27px;line-height:1.15;font-weight:800;text-wrap:balance}
+.ranks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ranks li{display:flex;align-items:center;gap:12px;background:var(--btn);border-radius:18px;padding:10px 14px}
+.ranks li.me{background:var(--snow);color:#1d1a1a}
+.ranks i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:17px;background:#6b5a66;color:#fff}
+.ranks li:nth-child(1) i{background:#ffc933;color:#2b1d00}.ranks li:nth-child(2) i{background:#cfd6dd;color:#1f262c}.ranks li:nth-child(3) i{background:#d9925a;color:#2c1400}
+.ranks div{flex:1;line-height:1.2}.ranks b{display:block;font-size:20px;font-weight:800;overflow-wrap:anywhere}.ranks small{font-size:14px}
+.ranks strong{font-size:32px;font-weight:800;line-height:1}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+</style>
+<div id="done" class="view" hidden><div class="body"><p id="score"></p><p id="line"></p>
+ <h2>Leaderboard</h2><ol class="ranks" id="ranks"></ol>
+ <h2 id="fix">Tap a word if the tilt got it wrong</h2><ul class="list" id="list"></ul>
+ <div class="row" style="margin-top:16px"><button id="uncount">Don't count this round</button></div></div>
  <div class="foot"><button class="big" id="again">Next player</button><div class="two"><button class="quiet" id="back">Settings</button><button class="quiet" id="packsAgain">All packs</button></div></div></div>
+<div id="board" class="view" hidden><div class="body"><button class="quiet" id="fromBoard">All packs</button>
+ <h1 style="margin-top:16px">Leaderboard</h1><p style="margin:6px 0 16px">Most right in 60 seconds. Scores drop off after 24 hours.</p>
+ <ol class="ranks" id="ranks2"></ol><div class="row" style="margin-top:20px"><button id="wipe">Start a new leaderboard</button></div></div></div>
+<canvas id="confetti" hidden aria-hidden="true"></canvas>
 <video id="awake" playsinline loop hidden src="data:video/mp4;base64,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ZWY9MCBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTAgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9MCB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIHN0aXRjaGFibGU9MSBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTIgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD0xMCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBf///w9FAAE9/4ABGCAHARggBwEYIAcBGCAHAAAABUGaIBf1ARggBwEYIAcBGCAHARggBwAAAAVBmkAX9QEYIAcBGCAHARggBwEYIAcAAAAFQZpgFfUBGCAHARggBwEYIAcBGCAH"></video>
 <script>const PACKS=[],PACK=p=>PACKS.push(p);</script>
 <script src="packs.js"></script>
@@ -113,10 +130,10 @@ h2{font-size:18px;font-weight:700;margin:20px 0 8px}
 const LINK='',OFFLINE=true,$=i=>document.getElementById(i),load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 // st: settings for every pack. ps: topics chosen and words already used in the open pack.
-let st={time:60,sound:true,hold:'head',...(load('tilt-settings')||{})},DECK,TOP,ps;
+const ROUND=60;let st={sound:true,hold:'head',...(load('tilt-settings')||{})},DECK,TOP,ps;
 const saveSt=()=>keep('tilt-settings',st),save=()=>keep('tilt-'+DECK.id,ps);
-const VIEWS=['home','setup','make','paste','play','done'];
-const show=id=>{for(const i of VIEWS)$(i).hidden=i!=id;if(id=='home'||id=='make'||id=='paste')paint(null);else if(DECK)paint(DECK)};
+const VIEWS=['home','setup','make','paste','board','play','done'];
+const show=id=>{for(const i of VIEWS)$(i).hidden=i!=id;if(id=='home'||id=='make'||id=='paste'||id=='board')paint(null);else if(DECK)paint(DECK)};
 const paint=p=>{const r=document.documentElement.style;for(const k of ['bg','btn','pop','popink'])p?r.setProperty('--'+k,p[k]):r.removeProperty('--'+k)};
 
 // ---- Packs: PACKS come with the page; MADE are written here by Claude and kept in the artifact's database ----
@@ -143,9 +160,9 @@ const useDb=async()=>{try{db=await window.claude?.use?.('db')??null;if(!db)retur
 const gone=new Set,unsaved=new Set;
 const openPack=id=>{const p=[...MADE,...PACKS].find(p=>p.id==id);if(!p)return;DECK=p;TOP=Object.fromEntries(p.topics.map(t=>[t.id,t]));const s=load('tilt-'+id);ps={topics:p.topics.map(t=>t.id),used:[]};
  if(s&&Array.isArray(s.topics)&&Array.isArray(s.used)){ps.used=s.used;const t=s.topics.filter(t=>TOP[t]);if(t.length)ps.topics=t}
- rounds=[];$('name').textContent=p.title;$('hero').innerHTML=p.hero||'';$('hero').style.display=p.hero?'':'none';$('name').style.marginTop=p.hero?'':'18px';$('mine').hidden=!p.made;$('drop').textContent='Delete pack';$('note').hidden=true;chips();show('setup');$('setup').firstElementChild.scrollTop=0};
+ $('name').textContent=p.title;$('hero').innerHTML=p.hero||'';$('hero').style.display=p.hero?'':'none';$('name').style.marginTop=p.hero?'':'18px';$('mine').hidden=!p.made;$('drop').textContent='Delete pack';$('note').hidden=true;chips();show('setup');$('setup').firstElementChild.scrollTop=0};
 $('packs').onclick=e=>{const b=e.target.closest('.pack');if(b)openPack(b.dataset.p)};
-$('toHome').onclick=$('packsAgain').onclick=$('fromMake').onclick=()=>show('home');
+$('toHome').onclick=$('packsAgain').onclick=$('fromMake').onclick=()=>{drawRanks('ranks2');show('home')};
 $('drop').onclick=()=>{const b=$('drop');if(b.textContent!='Tap again to delete'){b.textContent='Tap again to delete';return}
  const id=DECK.id;gone.add(id);MADE=MADE.filter(p=>p.id!=id);stash();menu();show('home');db?.doc('packs/'+id).delete().catch(()=>{})};
 
@@ -213,6 +230,7 @@ const bell=(f,at,vol,ring)=>{for(const [m,v,l] of [[1,1,1],[1.003,.35,.95],[2,.4
 const swoosh=(at,len,vol)=>{if(!ac||!st.sound)return;const t=ac.currentTime+at,n=ac.createBuffer(1,ac.sampleRate*len|0,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=n;q.type='bandpass';q.Q.value=1.1;q.frequency.setValueAtTime(2600,t);q.frequency.exponentialRampToValueAtTime(320,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+len*.28);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(q).connect(g).connect(ac.destination);s.start(t)};
 // A marimba bar: a warm low note with a short woody knock on top
 const mallet=(f,at,vol)=>{if(!ac||!st.sound)return;for(const [m,v,l] of [[1,1,.75],[2,.12,.3],[3.93,.3,.13],[9.6,.1,.04]]){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+l);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+l+.02)}};
+const cheer=n=>{const run=n?[523.3,659.3,784,1046.5]:[392,440];run.forEach((f,i)=>bell(f,i*.11,.24,1.6));if(n){bell(1318.5,.48,.3,5);bell(1568,.48,.26,5);bell(2093,.6,.2,4)}};
 const S={count:()=>tone(440,0,.16),go:()=>{tone(660,0,.12);tone(880,.12,.4,{vol:.45})},good:()=>{bell(1046.5,0,.28,3.5);bell(1568,.13,.42,6)},
  pass:()=>{swoosh(0,.42,.5);mallet(392,.05,.5);mallet(261.6,.19,.6)},tick:()=>tone(1100,0,.06,{type:'square',vol:.12}),up:()=>{for(const i of [0,.24,.48])tone(196,i,.2,{type:'sawtooth',vol:.32});tone(110,.72,.8,{type:'sawtooth',to:70,vol:.38})}};
 const buzz=p=>{try{navigator.vibrate?.(p)}catch(e){}};
@@ -255,7 +273,7 @@ addEventListener('resize',()=>phase!='idle'&&layout());
 const say=(w,sub='')=>{$('word').textContent=w;$('sub').textContent=sub;layout()};
 
 // ---- Round ----
-let phase='idle',level=0,armed=false,left=0,last=0,secs=0,timer,cur,log=[],rounds=[],tapNext,ready;
+let phase='idle',level=0,armed=false,left=0,last=0,secs=0,timer,cur,log=[],tapNext,ready;
 const pool=()=>DECK.topics.filter(t=>ps.topics.includes(t.id)).flatMap(t=>t.words.map(w=>({w,t:t.id})));
 const draw=()=>{let all=pool(),p=all.filter(x=>!ps.used.includes(x.w));if(!p.length){const mine=new Set(all.map(x=>x.w)),now=new Set(log.map(x=>x.w));ps.used=ps.used.filter(w=>!mine.has(w)||now.has(w));p=all.filter(x=>!ps.used.includes(x.w));if(!p.length)p=all}
  cur=p[Math.random()*p.length|0];ps.used.push(cur.w);save();$('play').className='';const t=TOP[cur.t];$('play').style.setProperty('--c',t.bg);$('stage').style.setProperty('--t',t.fg);say(cur.w)};
@@ -264,7 +282,7 @@ const place=()=>{show('play');phase='place';level=0;log=[];sides(false);$('clock
  const tap=mode=='thumbs';st.hold=='head'?say('Turn it sideways, onto your forehead',tap?'Then someone taps the screen to start.':'Hold still and the countdown starts.'):say('Turn the screen to your friends',tap?'Then someone taps the screen to start.':'Hold it upright in front of you. The countdown starts by itself.')};
 // In front of you gets longer, so there's time to turn the screen away
 const count=()=>{phase='count';let n=st.hold=='hand'?5:3;const step=()=>{if(phase!='count')return;if(n){say(String(n),st.hold=='hand'?'Screen to your friends':'');S.count();n--;ready=setTimeout(step,1000)}else go()};step()};
-const go=()=>{phase='play';armed=false;base=mode=='tilt'&&up?Math.max(-.4,Math.min(.4,angle())):0;S.go();buzz(80);left=st.time*1000;last=performance.now();secs=st.time;sides(mode=='thumbs');$('clock').textContent=secs;draw();clearInterval(timer);timer=setInterval(tick,100)};
+const go=()=>{phase='play';armed=false;base=mode=='tilt'&&up?Math.max(-.4,Math.min(.4,angle())):0;S.go();buzz(80);left=ROUND*1000;last=performance.now();secs=ROUND;sides(mode=='thumbs');$('clock').textContent=secs;draw();clearInterval(timer);timer=setInterval(tick,100)};
 const tick=()=>{const n=performance.now();left-=n-last;last=n;const s=Math.max(0,Math.ceil(left/1000));if(s!=secs){secs=s;$('clock').textContent=s;if(s<=5&&s>0)S.tick()}if(left<=0)timeUp()};
 const timeUp=()=>{clearInterval(timer);clearTimeout(tapNext);if(phase=='play')log.push({...cur,r:'left'});phase='up';sides(false);$('clock').textContent='';$('play').className='up';$('stage').style.removeProperty('--t');say("Time's up");S.up();buzz([200,80,200,80,400]);ready=setTimeout(finish,2300)};
 
@@ -279,9 +297,31 @@ function onTilt(){if(mode!='tilt')return;const now=performance.now();
  if(phase=='play'){if(!armed){armed=Math.abs(a)<LEVEL;return}const d=a<-TIP?1:a>TIP?-1:0;if(!d||d!=tipDir){tipDir=d;tipAt=now}else if(now-tipAt>50){tipDir=0;level=0;mark(d>0)}}
  else if(phase=='flash'){if(Math.abs(a)>=LEVEL)level=0;else if(!level)level=now;else if(now-level>120){level=0;next()}}}
 let soon;const layoutSoon=()=>{const want=up.x>0?90:-90;if(st.hold=='head'&&Math.abs(up.x)>.45&&want!=turn&&!soon)soon=setTimeout(()=>{soon=0;layout()},150)};
-const finish=()=>{phase='idle';letOff();show('done');rounds.push(0);results()};
-const results=()=>{const n=log.filter(x=>x.r=='yes').length;rounds[rounds.length-1]=n;$('score').textContent=n;$('line').textContent=n==1?'word right':'words right';$('rounds').textContent=rounds.length>1?'Rounds so far: '+rounds.join(', '):'';$('fix').hidden=!log.length;
- $('list').replaceChildren(...log.map(x=>{const li=document.createElement('li'),b=document.createElement('button'),a=document.createElement('span'),r=document.createElement('span');a.textContent=x.w;r.textContent={yes:'Got it',no:'Passed',left:'Ran out of time'}[x.r];b.className=x.r=='yes'?'y':'n';b.append(a,r);b.onclick=()=>{x.r=x.r=='yes'?'no':'yes';results()};li.append(b);return li}))};
+// ---- Leaderboard: kept on this phone, one entry a round, each for 24 hours ----
+const DAY=864e5;let board=load('tilt-board');if(!Array.isArray(board))board=[];
+const fresh=()=>{const n=Date.now();board=board.filter(e=>e&&e.k>0&&e.n>=0&&n-e.at<DAY&&e.at<=n+6e4);keep('tilt-board',board);return board};
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const ranks=()=>[...fresh()].sort((a,b)=>b.n-a.n||a.at-b.at);
+const drawRanks=(id,me,max=99)=>{const l=ranks();$(id).innerHTML=l.map((e,i)=>i<max||e==me?`<li${e==me?' class="me"':''}><i>${1+l.findIndex(x=>x.n==e.n)}</i><div><b>${e==me?'This round':`Round ${e.k}`}</b><small>${esc(e.pack)}, ${clock(e.at)}</small></div><strong>${e.n}</strong></li>`:'').join('')||'<li><div><b>No scores yet</b><small>Play a round to get on the board.</small></div></li>';$('toBoard').hidden=!l.length;return l};
+let entry=null,counting;
+const finish=()=>{phase='idle';letOff();const n=log.filter(x=>x.r=='yes').length,before=ranks();entry=null;
+ if(log.some(x=>x.r!='left')){entry={k:1+Math.max(0,...board.map(e=>e.k)),n,pack:DECK.title,at:Date.now()};board.push(entry);keep('tilt-board',board)}
+ const top=before[0]?.n??0;show('done');$('done').firstElementChild.scrollTop=0;results();
+ $('line').textContent=!n?(entry?'Tough round. Shake it off.':'No words this time'):before.length&&n>top?'New high score!':before.length&&n==top?'Tied for the lead!':n==1?'word right!':'words right!';
+ if(n&&(!before.length||n>=top)&&before.length)$('line').textContent+=n==1?' 1 word right':` ${n} words right`;
+ cheer(n);if(n){party(n);clearInterval(counting);let k=0;$('score').textContent=0;counting=setInterval(()=>{$('score').textContent=++k;if(k>=n)clearInterval(counting)},Math.min(90,900/n))}};
+const results=()=>{clearInterval(counting);const n=log.filter(x=>x.r=='yes').length;$('score').textContent=n;if(entry){entry.n=n;keep('tilt-board',board)}
+ $('uncount').hidden=!entry;$('fix').hidden=!log.length;
+ drawRanks('ranks',entry,5);
+ $('list').replaceChildren(...log.map(x=>{const li=document.createElement('li'),b=document.createElement('button'),a=document.createElement('span'),r=document.createElement('span');a.textContent=x.w;r.textContent={yes:'Got it',no:'Passed',left:'Ran out of time'}[x.r];b.className=x.r=='yes'?'y':'n';b.append(a,r);b.onclick=()=>{x.r=x.r=='yes'?'no':'yes';results();$('line').textContent=log.filter(x=>x.r=='yes').length==1?'word right!':'words right!'};li.append(b);return li}))};
+$('uncount').onclick=()=>{board=board.filter(e=>e!=entry);entry=null;keep('tilt-board',board);results();$('line').textContent="This round doesn't count"};
+$('toBoard').onclick=()=>{$('wipe').textContent='Start a new leaderboard';drawRanks('ranks2');show('board')};$('fromBoard').onclick=()=>show('home');
+$('wipe').onclick=()=>{const b=$('wipe');if(b.textContent!='Tap again to clear every score'){b.textContent='Tap again to clear every score';return}board=[];keep('tilt-board',board);b.textContent='Start a new leaderboard';drawRanks('ranks2')};
+// ---- Confetti: more words, more paper ----
+const party=n=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('confetti'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,col=['#ffc933','#ff7eb6','#7fd1e0','#b8f24a','#ff8a5c','#fff7f2'];c.hidden=false;
+ const bits=Array.from({length:Math.min(170,50+n*10)},(_,i)=>({x:i%2?-10:W+10,y:H*(.35+Math.random()*.25),vx:(i%2?1:-1)*(3+Math.random()*9)*W/390,vy:-6-Math.random()*11,s:6+Math.random()*7,a:Math.random()*6,v:(Math.random()-.5)*.3,c:col[i%6]}));let last=performance.now(),t0=last;
+ const step=t=>{const d=Math.min(3,(t-last)/16.7);last=t;x.clearRect(0,0,W,H);for(const b of bits){b.vy+=.34*d;b.vx*=1-.018*d;b.x+=b.vx*d;b.y+=b.vy*d;b.a+=b.v*d;x.save();x.translate(b.x,b.y);x.rotate(b.a);x.fillStyle=b.c;x.fillRect(-b.s/2,-b.s/2*Math.abs(Math.cos(b.a*2)),b.s,b.s*Math.abs(Math.cos(b.a*2))+1);x.restore()}
+  if(t-t0<3600&&!$('done').hidden)requestAnimationFrame(step);else c.hidden=true};requestAnimationFrame(step)};
 const stop=()=>{clearInterval(timer);clearTimeout(ready);clearTimeout(tapNext)};
 $('yes').onclick=e=>{e.stopPropagation();mark(true)};$('no').onclick=e=>{e.stopPropagation();mark(false)};
 $('end').onclick=e=>{e.stopPropagation();stop();if(phase=='place'||phase=='count'){phase='idle';letOff();show('setup')}else{if(phase=='play')log.push({...cur,r:'left'});finish()}};
@@ -294,13 +334,12 @@ $('start').onclick=start;$('again').onclick=()=>{if(mode=='thumbs'){wake();stayO
 
 // ---- Setup choices ----
 const chips=()=>{const all=ps.topics.length==DECK.topics.length;$('topics').innerHTML=`<button data-t="all" aria-pressed="${all}">Everything</button>`+DECK.topics.map(t=>`<button data-t="${t.id}" aria-pressed="${!all&&ps.topics.includes(t.id)}">${esc(t.name)}</button>`).join('');
- $('times').innerHTML=[30,60,90,120].map(s=>`<button data-s="${s}" aria-pressed="${s==st.time}">${s} seconds</button>`).join('');$('sound').setAttribute('aria-pressed',st.sound);$('sound').textContent=st.sound?'Sound on':'Sound off';
+ $('sound').setAttribute('aria-pressed',st.sound);$('sound').textContent=st.sound?'Sound on':'Sound off';
  for(const b of $('holds').children)b.setAttribute('aria-pressed',b.dataset.h==st.hold);
- $('how').textContent=(st.hold=='head'?'Sideways on your forehead, screen facing out.':'Upright like a normal phone, screen facing your friends.')+' Tip it down to the floor when you get one, or up to the ceiling to pass.';save();saveSt()};
+ $('how').textContent=(st.hold=='head'?'Sideways on your forehead, screen facing out.':'Upright like a normal phone, screen facing your friends.')+' You get 60 seconds. Tip it down to the floor for each right answer, or up to the ceiling to pass.';save();saveSt()};
 $('holds').onclick=e=>{const b=e.target.closest('button');if(b){st.hold=b.dataset.h;chips()}};
 $('topics').onclick=e=>{const t=e.target.dataset.t;if(!t)return;const ids=DECK.topics.map(x=>x.id);if(t=='all'||ps.topics.length==ids.length)ps.topics=t=='all'?ids:[t];else ps.topics=ps.topics.includes(t)?ps.topics.filter(x=>x!=t):[...ps.topics,t];if(!ps.topics.length)ps.topics=ids;chips()};
-$('times').onclick=e=>{const s=+e.target.dataset.s;if(s){st.time=s;chips()}};
 $('sound').onclick=()=>{st.sound=!st.sound;chips()};$('test').onclick=()=>{wake();st.sound=true;chips();S.good()};$('testPass').onclick=()=>{wake();st.sound=true;chips();S.pass()};
-menu();if($('make').hidden)show('home');if(!OFFLINE)useDb();
+menu();drawRanks('ranks2');if($('make').hidden)show('home');if(!OFFLINE)useDb();
 }
 </script></body></html>
