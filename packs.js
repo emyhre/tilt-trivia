@@ -7396,3 +7396,4 @@ PACK({
   }
  ]
 });
+QUIZZES.push("mariners","pop-girlies","totally-90s");
