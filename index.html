@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tilt Trivia</title>
+<meta name="claude:search" content="A party guessing game for one phone with a menu of themed word packs. One player holds the phone facing friends, on the forehead or out in front, and tips it down for a right answer or up to pass, against a countdown with sound effects. Players can also type a theme to have a new pack written. Bold flat colors and huge words. Also known as a heads-up style, charades or guess-the-word game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="Tilt Trivia">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#241a22"><meta name="robots" content="noindex">
+<style>@font-face{font-family:Gabarito;src:url(gabarito.woff2) format("woff2");font-weight:400 900}</style>
+<style>
+:root{color-scheme:dark;--bg:#241a22;--btn:#46323f;--pop:#ffc933;--popink:#2b1d00;--snow:#fff7f2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--snow);font:500 17px/1.4 Gabarito,"Avenir Next",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit;border:0}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.view{height:100%;display:flex;flex-direction:column;max-width:620px;margin:0 auto}
+.body{flex:1;overflow-y:auto;padding:14px 18px 18px}
+.foot{padding:10px 18px calc(16px + env(safe-area-inset-bottom,0px))}
+.big{width:100%;height:62px;border-radius:31px;background:var(--pop);color:var(--popink);font-size:22px;font-weight:800}
+.big:disabled{opacity:.5}
+.quiet{min-height:48px;padding:0 18px;border-radius:24px;background:var(--btn);font-weight:700}
+.foot .quiet{width:100%;margin-top:8px}
+h1{font-size:clamp(34px,10vw,48px);line-height:1.02;font-weight:800;overflow-wrap:anywhere}
+h2{font-size:18px;font-weight:700;margin:20px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{min-height:44px;padding:8px 15px;border-radius:22px;background:var(--btn)}
+.row button[aria-pressed=true]{background:var(--snow);color:#1d1a1a;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style></head><body>
+<style>
+#packs{display:grid;gap:12px;margin:16px 0}
+.pack{position:relative;height:124px;border-radius:24px;overflow:hidden;text-align:left;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between}
+.pack b{font-size:27px;line-height:1.02;font-weight:800;width:50%;overflow-wrap:break-word}
+.pack.plain b{width:88%}
+.pack span{font-size:15px;font-weight:700}
+.pack svg{position:absolute;right:-6px;bottom:-2px;width:56%;height:112%}
+</style>
+<div id="home" class="view" hidden><div class="body"><h1>Tilt Trivia</h1><p style="margin-top:6px;font-size:19px">Pick a pack. Your friends give the clues.</p>
+ <div id="packs"></div><p id="noMake" hidden></p></div>
+ <div class="foot"><button class="big" id="toMake">Make a new pack</button><button class="quiet" id="toPaste" hidden>Add a copied pack</button></div></div>
+<style>
+.hero{display:block;width:100%;height:clamp(110px,22vh,190px);margin:4px 0 10px}
+.hold{border-radius:20px;background:var(--btn);padding:12px 10px;text-align:center;line-height:1.2;font-weight:700}
+.hold svg{display:block;width:100%;height:78px;margin-bottom:6px}
+.hold[aria-pressed=true]{background:var(--snow);color:#1d1a1a}
+#note{background:var(--snow);color:#1d1a1a;border-radius:18px;padding:14px 16px;margin-top:14px}
+#note button{min-height:44px;border-radius:22px;padding:0 16px;margin:10px 6px 0 0;background:var(--bg);color:var(--snow);font-weight:700}
+#url{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;font-size:15px}
+</style>
+<div id="setup" class="view" hidden><div class="body">
+ <button class="quiet" id="toHome">All packs</button>
+ <svg class="hero" id="hero" viewBox="0 0 300 180" aria-hidden="true"></svg>
+ <h1 id="name"></h1>
+ <div id="note" hidden><p id="msg"></p><p id="url" hidden></p><button id="copy" hidden>Copy link</button><button id="thumbs">Play with thumbs</button></div>
+ <h2>How will you hold it?</h2>
+ <div class="two" id="holds">
+  <button class="hold" data-h="head"><svg viewBox="0 0 120 78" aria-hidden="true"><path d="M22 78q0-22 34-22t34 22z" fill="#8a7bd8"/><circle cx="56" cy="34" r="22" fill="#e9a77c"/><path d="M34 32q2-22 22-22t22 20q-22-2-44 2z" fill="#5a3524"/><rect x="30" y="12" width="52" height="24" rx="5" fill="#222"/><rect x="34" y="15" width="44" height="18" rx="2" fill="#ffc933"/><path d="M49 45q7 6 14 0" stroke="#5a3524" stroke-width="3" fill="none" stroke-linecap="round"/></svg>On my forehead</button>
+  <button class="hold" data-h="hand"><svg viewBox="0 0 120 78" aria-hidden="true"><path d="M22 78q0-22 34-22t34 22z" fill="#8a7bd8"/><circle cx="56" cy="28" r="20" fill="#e9a77c"/><path d="M36 26q2-20 20-20t20 18q-20-2-40 2z" fill="#5a3524"/><circle cx="49" cy="29" r="2.5" fill="#3a2016"/><circle cx="63" cy="29" r="2.5" fill="#3a2016"/><path d="M50 37q6 5 12 0" stroke="#5a3524" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="43" y="46" width="26" height="44" rx="5" fill="#222"/><rect x="46" y="50" width="20" height="36" rx="2" fill="#ffc933"/></svg>Out in front of me</button>
+ </div>
+ <p id="how" style="margin-top:12px"></p>
+ <h2>Words</h2><div class="row" id="topics" role="group" aria-label="Words"></div>
+ <h2>Round length</h2><div class="row" id="times" role="group" aria-label="Round length"></div>
+ <h2>Sound</h2><div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="test">Hear right</button><button id="testPass">Hear pass</button></div>
+ <div id="mine" hidden><h2>This pack</h2><div class="row"><button id="copyPack">Copy pack</button><button id="drop">Delete pack</button></div><p id="copied" role="status" style="margin-top:8px"></p></div>
+ <p style="margin-top:20px"><claude-share></claude-share></p></div>
+ <div class="foot"><button class="big" id="start">Start</button></div></div>
+<style>
+#theme{width:100%;height:58px;border-radius:18px;background:var(--snow);color:#1d1a1a;font-size:20px;padding:0 16px;margin-top:8px}
+#status{margin-top:18px;font-size:19px;min-height:54px}
+</style>
+<div id="make" class="view" hidden><div class="body">
+ <button class="quiet" id="fromMake">All packs</button>
+ <h1 style="margin-top:16px">Make a new pack</h1>
+ <h2><label for="theme">What's the theme?</label></h2><input id="theme" maxlength="120" autocomplete="off" placeholder="Seattle, bad jobs, Star Wars">
+ <div id="ideasBox"><h2>Or tap an idea</h2><div class="row" id="ideas"></div><div class="row" style="margin-top:8px"><button id="more">More ideas</button></div></div>
+ <p id="status" role="status"></p></div>
+ <div class="foot"><button class="big" id="write">Make this pack</button><button class="quiet" id="surprise">Surprise me</button></div></div>
+<style>
+#play{position:fixed;inset:0;overflow:hidden;background:var(--c,var(--bg))}
+#stage{position:absolute;left:50%;top:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--t,var(--snow));user-select:none;-webkit-user-select:none}
+#word{font-weight:800;line-height:1;text-wrap:balance;padding:0 3%}
+#sub{font-size:20px;font-weight:700;margin-top:14px;padding:0 32px;text-wrap:balance}
+#clock{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}
+#end{position:absolute;top:10px;right:16px;min-height:44px;padding:0 14px;background:none;font-weight:700;opacity:.75}
+.side{position:absolute;top:60px;bottom:0;width:21%;background:none;font-weight:700;font-size:18px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:22px}
+#yes{left:0}#no{right:0}
+.tall .side{top:auto;height:26%;width:50%}
+#play.good{background:#16a35a;--t:#fff}#play.skip{background:#e8691c;--t:#2a0f00}#play.up{background:#b3202e;--t:#fff}
+#done .list{list-style:none;padding:0;margin:12px 0 0}
+#done .list button{width:100%;min-height:48px;display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;background:none;border-bottom:1px solid var(--btn);font-size:19px;padding:6px 0}
+#done .list button.n{opacity:.7}
+#done .list span:last-child{flex:none;font-size:16px;font-weight:700}
+#score{font-size:92px;line-height:1;font-weight:800;color:var(--pop)}
+</style>
+<div id="paste" class="view" hidden><div class="body"><button class="quiet" id="fromPaste">All packs</button>
+ <h1 style="margin-top:16px">Add a copied pack</h1><p style="margin-top:10px">In the Claude version, open a pack you made and tap Copy pack. Then paste it here.</p>
+ <textarea id="packText" aria-label="Copied pack" autocomplete="off" style="width:100%;height:170px;border:0;border-radius:18px;background:var(--snow);color:#1d1a1a;font:16px/1.4 ui-monospace,monospace;padding:14px;margin-top:14px;resize:none"></textarea><p id="pasteNote" role="status" style="margin-top:10px"></p></div>
+ <div class="foot"><button class="big" id="addPack">Add to my packs</button></div></div>
+<div id="play" hidden><div id="stage"><div id="clock"></div><div id="word" aria-live="assertive"></div><div id="sub"></div>
+ <button class="side" id="yes">Got it</button><button class="side" id="no">Pass</button><button id="end">End</button></div></div>
+<div id="done" class="view" hidden><div class="body"><p id="score"></p><p id="line" style="font-size:22px;font-weight:700"></p><p id="rounds" style="margin-top:6px"></p>
+ <p id="fix" style="margin-top:14px">Tap a word if the tilt got it wrong.</p><ul class="list" id="list"></ul></div>
+ <div class="foot"><button class="big" id="again">Next player</button><div class="two"><button class="quiet" id="back">Settings</button><button class="quiet" id="packsAgain">All packs</button></div></div></div>
+<video id="awake" playsinline loop hidden src="data:video/mp4;base64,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ZWY9MCBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTAgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9MCB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIHN0aXRjaGFibGU9MSBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTIgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD0xMCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBf///w9FAAE9/4ABGCAHARggBwEYIAcBGCAHAAAABUGaIBf1ARggBwEYIAcBGCAHARggBwAAAAVBmkAX9QEYIAcBGCAHARggBwEYIAcAAAAFQZpgFfUBGCAHARggBwEYIAcBGCAH"></video>
+<script>const PACKS=[],PACK=p=>PACKS.push(p);</script>
+<script src="packs.js"></script>
+<script>
+{
+const LINK='',OFFLINE=true,$=i=>document.getElementById(i),load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+// st: settings for every pack. ps: topics chosen and words already used in the open pack.
+let st={time:60,sound:true,hold:'head',...(load('tilt-settings')||{})},DECK,TOP,ps;
+const saveSt=()=>keep('tilt-settings',st),save=()=>keep('tilt-'+DECK.id,ps);
+const VIEWS=['home','setup','make','paste','play','done'];
+const show=id=>{for(const i of VIEWS)$(i).hidden=i!=id;if(id=='home'||id=='make'||id=='paste')paint(null);else if(DECK)paint(DECK)};
+const paint=p=>{const r=document.documentElement.style;for(const k of ['bg','btn','pop','popink'])p?r.setProperty('--'+k,p[k]):r.removeProperty('--'+k)};
+
+// ---- Packs: PACKS come with the page; MADE are written here by Claude and kept in the artifact's database ----
+let MADE=Array.isArray(load('tilt-made'))?load('tilt-made'):[],db=null;
+const LOOKS=[['#5b1f4d','#84386f','#ffc933','#2b1d00'],['#0f4c4a','#1f6f6b','#ff9f6b','#3a1400'],['#7a2a1c','#a04432','#ffd166','#2e1c00'],['#22407a','#3a5fa8','#ff8fab','#3c0a1b'],['#3f2f7d','#5f4cab','#8be0c8','#08302a'],['#5c4412','#80621f','#8fd8f0','#062830']];
+const HUES=[['#ffc933','#2b1d00'],['#7fd1e0','#062830'],['#f59ab0','#3c0a1b'],['#5a2a83','#fff4ff'],['#e4572e','#240800'],['#c8e06a','#1c2600']];
+const clean=d=>{ // Anything Claude or the database returns is checked and rebuilt as plain text
+ if(!d||typeof d!='object'||!Array.isArray(d.topics))return null;const seen=new Set,topics=[];
+ for(const t of d.topics.slice(0,6)){const words=[];for(let w of Array.isArray(t?.words)?t.words:[]){if(typeof w!='string')continue;w=w.replace(/\s+/g,' ').trim();const k=w.toLowerCase();if(!w||w.length>36||seen.has(k))continue;seen.add(k);words.push(w)}
+  if(words.length>4){const [bg,fg]=HUES[topics.length];topics.push({id:'t'+topics.length,name:String(t.name||'Words').slice(0,24),bg,fg,words})}}
+ if(seen.size<30||!topics.length)return null;const look=LOOKS[Math.abs(d.look|0)%LOOKS.length];
+ return {id:/^made-[a-z0-9]+$/.test(d.id)?d.id:'made-'+Date.now().toString(36),title:String(d.title||'New pack').slice(0,32),look:Math.abs(d.look|0)%LOOKS.length,at:+d.at||Date.now(),made:true,bg:look[0],btn:look[1],pop:look[2],popink:look[3],topics}};
+MADE=MADE.map(clean).filter(Boolean);
+const bare=p=>({id:p.id,title:p.title,look:p.look,at:p.at,topics:p.topics.map(t=>({name:t.name,words:t.words}))});
+const size=p=>p.topics.reduce((n,t)=>n+t.words.length,0);
+const menu=()=>{$('packs').innerHTML=[...MADE.toSorted((a,b)=>b.at-a.at),...PACKS].map(p=>`<button class="pack${p.hero?'':' plain'}" data-p="${esc(p.id)}" style="background:${p.hero?p.bg:p.pop};color:${p.hero?'#fff7f2':p.popink}">${p.hero?`<svg viewBox="0 0 300 180" aria-hidden="true">${p.hero}</svg>`:''}<b>${esc(p.title)}</b><span>${size(p)} words</span></button>`).join('')};
+const stash=()=>keep('tilt-made',MADE.map(bare));
+const useDb=async()=>{try{db=await window.claude?.use?.('db')??null;if(!db)return;
+ const local=[...MADE];let first=true;
+ db.collection('packs').onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;const got=s.docs.map(d=>clean(d.data())).filter(Boolean);
+  if(first&&!s.metadata.fromCache){first=false;for(const p of local)if(!got.some(g=>g.id==p.id)&&!gone.has(p.id)){got.push(p);db.doc('packs/'+p.id).set(bare(p)).catch(()=>{})}}
+  else for(const p of MADE)if(unsaved.has(p.id)&&!got.some(g=>g.id==p.id))got.push(p);
+  MADE=got.filter(p=>!gone.has(p.id));stash();menu()},()=>{db=null})}catch(e){db=null}};
+const gone=new Set,unsaved=new Set;
+const openPack=id=>{const p=[...MADE,...PACKS].find(p=>p.id==id);if(!p)return;DECK=p;TOP=Object.fromEntries(p.topics.map(t=>[t.id,t]));const s=load('tilt-'+id);ps={topics:p.topics.map(t=>t.id),used:[]};
+ if(s&&Array.isArray(s.topics)&&Array.isArray(s.used)){ps.used=s.used;const t=s.topics.filter(t=>TOP[t]);if(t.length)ps.topics=t}
+ rounds=[];$('name').textContent=p.title;$('hero').innerHTML=p.hero||'';$('hero').style.display=p.hero?'':'none';$('name').style.marginTop=p.hero?'':'18px';$('mine').hidden=!p.made;$('drop').textContent='Delete pack';$('note').hidden=true;chips();show('setup');$('setup').firstElementChild.scrollTop=0};
+$('packs').onclick=e=>{const b=e.target.closest('.pack');if(b)openPack(b.dataset.p)};
+$('toHome').onclick=$('packsAgain').onclick=$('fromMake').onclick=()=>show('home');
+$('drop').onclick=()=>{const b=$('drop');if(b.textContent!='Tap again to delete'){b.textContent='Tap again to delete';return}
+ const id=DECK.id;gone.add(id);MADE=MADE.filter(p=>p.id!=id);stash();menu();show('home');db?.doc('packs/'+id).delete().catch(()=>{})};
+
+// ---- Make a pack ----
+const IDEAS=['Things in a junk drawer','Terrible first jobs','The year 1999','The year 2016','Breakfast','Superpowers nobody wants','Things dogs think about','High school','The Pacific Northwest','Famous heists','Things you do at an airport','Video games','Wedding disasters','Musicals','Space','Board games','Things found at the beach','Famous duos','Grocery store','Sports moments','Cartoons','Weather','Things that beep','Kitchen disasters'];
+let sample=null,ctl;
+const ideas=()=>$('ideas').innerHTML=IDEAS.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>`<button>${esc(x[1])}</button>`).join('');ideas();
+$('ideas').onclick=e=>{if(e.target.tagName=='BUTTON'){$('theme').value=e.target.textContent;$('status').textContent='';hot()}};$('more').onclick=ideas;
+$('toMake').onclick=()=>{$('status').textContent='';show('make')};
+const prompt=(theme,titles)=>`Write a word pack for a party guessing game like charades. One player shows a word to friends without seeing it, and the friends describe or act it out.
+
+Theme: ${theme?JSON.stringify(theme):'you choose. Pick something specific, fun and a little unexpected, or something people are talking about right now.'}
+Packs that already exist, so choose something different from these: ${JSON.stringify(titles)}
+
+Rules:
+- 5 topics that split up the theme, each with a short plain name (at most 18 characters) and 24 words. Make the last topic all actions to act out.
+- Nearly every teenager and adult playing should know each word. If a name or title is recent, be sure it is real and spelled right.
+- Each entry is one to four words, at most 30 characters, and specific enough to be funny: "Soggy sandwich" beats "Sandwich".
+- About half easy, a third medium, the rest hard but gettable. No near duplicates across the pack.
+- Suitable for a family with teenagers: nothing sexual or cruel, no drinking, no party politics, no digs at anyone's looks. No people who died recently.
+- The pack title is one to three words.
+
+Reply with only JSON in this form: {"title":"Junk Drawer","topics":[{"name":"Tiny things","words":["Dead battery","Mystery key"]}]}`;
+const WHY={not_granted:"Claude wasn't allowed to help on this page, so it can't write a pack.",sampling_disabled:"Claude isn't available for this account here.",rate_limited:"You've reached a Claude limit for now. Try again later.",session_expired:'Sign in to Claude again, then try once more.',refused:"Claude couldn't make a pack from that theme. Try another one.",cancelled:'Stopped.'};
+const idle=on=>{$('surprise').hidden=$('ideasBox').hidden=!on;$('theme').disabled=!on;$('write').textContent=on?'Make this pack':'Stop'};
+// Reads the answer even when the connection drops part-way: every finished word that arrived is kept
+const read=text=>{const a=text.indexOf('{'),z=text.lastIndexOf('}');try{return JSON.parse(text.slice(a,z+1))}catch(e){}
+ const str='"((?:[^"\\\\]|\\\\.)*)"',un=x=>{try{return JSON.parse('"'+x+'"')}catch(e){return ''}};
+ return {title:un(text.match(new RegExp('"title"\\s*:\\s*'+str))?.[1]||'New pack'),topics:[...text.matchAll(new RegExp('"name"\\s*:\\s*'+str+'\\s*,\\s*"words"\\s*:\\s*\\[([^\\]]*)','g'))].map(m=>({name:un(m[1]),words:[...m[2].matchAll(new RegExp(str,'g'))].map(w=>un(w[1]))}))}};
+// Searching the web takes much longer, so it's only for themes that need it, and never right after a dropped connection
+const FRESH=/\b20[2-9]\d\b|\b(now|new|latest|current|today|this (week|month|year)|trend\w*|viral|memes?|online|pop culture|news)\b/i;
+let dropped=false;
+const write=async theme=>{if(!sample)return;ctl=new AbortController;idle(false);stayOn();let got='';
+ $('status').textContent='Thinking up words. This can take a minute or two, so keep this screen open.';
+ try{const lim=await sample.limits().catch(()=>null),opt={signal:ctl.signal,cache:false,onText:({text})=>{got=text;const n=(text.match(/"[^"]+"\s*[,\]]/g)||[]).length;if(n)$('status').textContent=`${n} words so far`}};
+  if(lim?.webSearch&&!dropped&&(!theme||FRESH.test(theme)))opt.webSearch=true;
+  let cut=false;try{got=(await sample(prompt(theme,[...MADE,...PACKS].map(p=>p.title)),opt)).text}catch(e){if(e?.code=='cancelled'||e?.code=='refused')throw e;got=e?.text||got;cut=true;if(!got)throw e}
+  const p=clean({...read(got),id:'',look:MADE.length,at:Date.now()});if(!p)throw{code:cut?'upstream_error':'invalid_json'};
+  dropped=false;MADE.push(p);unsaved.add(p.id);stash();menu();$('theme').value='';$('status').textContent='';hot();const away=$('make').hidden;
+  if(db)db.doc('packs/'+p.id).set(bare(p)).then(()=>unsaved.delete(p.id),()=>{});if(!away)openPack(p.id)
+ }catch(e){const c=e?.code||'page_error';if(c=='upstream_error')dropped=true;
+  $('status').textContent=(WHY[c]||(c=='upstream_error'||!navigator.onLine?"The connection dropped before the words arrived. Tap Make this pack to try a quicker way that skips the web search.":c=='invalid_json'?"Claude's answer came back garbled. Tap Make this pack to try again.":"That didn't work."))+(WHY[c]?'':` (${c})`)}
+ finally{ctl=null;idle(true);letOff()}};
+$('write').onclick=()=>{if(ctl){ctl.abort();return}const t=$('theme').value.trim();if(t)write(t);else{$('status').textContent='Type a theme first, or tap Surprise me.';$('theme').focus()}};
+$('surprise').onclick=()=>write('');$('theme').onkeydown=e=>{if(e.key=='Enter'&&!ctl)$('write').click()};
+const hot=()=>window.claude?.hot?.snapshot?.(()=>({theme:$('theme').value}));$('theme').oninput=hot;window.claude?.hot?.ready?.(d=>{if(d?.theme){$('theme').value=d.theme;show('make')}});
+// A copied pack is plain text that carries the words from one version of the game to the other
+$('copyPack').onclick=()=>navigator.clipboard.writeText('TILT1:'+JSON.stringify(bare(DECK))).then(()=>$('copied').textContent='Copied. Paste it into the offline version.',()=>$('copied').textContent="Copying isn't allowed in this view.");
+$('toPaste').onclick=()=>{$('pasteNote').textContent='';show('paste')};$('fromPaste').onclick=()=>show('home');
+$('addPack').onclick=()=>{let p=null;try{p=clean(JSON.parse($('packText').value.trim().replace(/^TILT1:/,'')))}catch(e){}if(!p){$('pasteNote').textContent="That isn't a copied pack. Copy it again and paste all of it.";return}
+ MADE=[...MADE.filter(x=>x.id!=p.id),p];gone.delete(p.id);stash();menu();$('packText').value='';openPack(p.id)};
+if(OFFLINE){$('toMake').hidden=true;$('toPaste').hidden=false;$('noMake').hidden=false;const note=t=>$('noMake').textContent=t;
+ if(!('serviceWorker' in navigator))note("This browser can't save the game for offline play.");
+ else{note(navigator.serviceWorker.controller?'Saved on this phone. Plays with no internet.':'Saving for offline play. Keep this open for a moment.');navigator.storage?.persist?.().catch(()=>{});
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>note('Saved on this phone. Plays with no internet.'),()=>{if(!navigator.serviceWorker.controller)note("Couldn't save for offline play yet. Open this again with a better signal.")})}}
+else (async()=>{try{sample=await window.claude?.use?.('sample')??null}catch(e){}$('toMake').parentElement.hidden=!sample;if(!sample){$('noMake').hidden=false;$('noMake').textContent="Making packs needs Claude, which this view can't reach."}})();
+
+// ---- Sound ----
+let ac;
+const wake=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
+const tone=(f,at,len,{type='triangle',to=f,vol=.35}={})=>{if(!ac||!st.sound)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.03)};
+// A struck bell: a pure tone plus higher partials that each fade sooner than the one below
+const bell=(f,at,vol,ring)=>{for(const [m,v,l] of [[1,1,1],[1.003,.35,.95],[2,.45,.7],[3.01,.22,.42],[4.2,.14,.22],[5.43,.08,.12]]){if(!ac||!st.sound)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain(),d=ring*l;o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}};
+// A soft rush of air that falls in pitch, like a card sliding away
+const swoosh=(at,len,vol)=>{if(!ac||!st.sound)return;const t=ac.currentTime+at,n=ac.createBuffer(1,ac.sampleRate*len|0,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=n;q.type='bandpass';q.Q.value=1.1;q.frequency.setValueAtTime(2600,t);q.frequency.exponentialRampToValueAtTime(320,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+len*.28);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(q).connect(g).connect(ac.destination);s.start(t)};
+// A marimba bar: a warm low note with a short woody knock on top
+const mallet=(f,at,vol)=>{if(!ac||!st.sound)return;for(const [m,v,l] of [[1,1,.75],[2,.12,.3],[3.93,.3,.13],[9.6,.1,.04]]){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+l);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+l+.02)}};
+const S={count:()=>tone(440,0,.16),go:()=>{tone(660,0,.12);tone(880,.12,.4,{vol:.45})},good:()=>{bell(1046.5,0,.28,3.5);bell(1568,.13,.42,6)},
+ pass:()=>{swoosh(0,.42,.5);mallet(392,.05,.5);mallet(261.6,.19,.6)},tick:()=>tone(1100,0,.06,{type:'square',vol:.12}),up:()=>{for(const i of [0,.24,.48])tone(196,i,.2,{type:'sawtooth',vol:.32});tone(110,.72,.8,{type:'sawtooth',to:70,vol:.38})}};
+const buzz=p=>{try{navigator.vibrate?.(p)}catch(e){}};
+
+// ---- Keep the screen on while nobody is touching it ----
+let lock;
+const stayOn=()=>{navigator.wakeLock?.request('screen').then(l=>lock=l,()=>{});$('awake').play()?.catch(()=>{})};
+const letOff=()=>{lock?.release?.().catch(()=>{});lock=null;$('awake').pause()};
+
+
+// ---- Tilt ----
+// up is the direction of gravity seen from the phone. up.z: 1 = screen faces the ceiling, 0 = upright, -1 = faces the floor.
+// lean is that angle in radians, measured from how this player was holding the phone when the round began.
+const TIP=.6,LEVEL=.36;
+let up=null,base=0,mode='tilt',perms=null,permState='',seen=()=>{};
+const rad=Math.PI/180,angle=()=>Math.asin(Math.max(-1,Math.min(1,up.z))),lean=()=>angle()-base;
+addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;const b=e.beta*rad,g=e.gamma*rad;up={x:-Math.cos(b)*Math.sin(g),y:Math.sin(b),z:Math.cos(b)*Math.cos(g)};seen();onTilt()});
+(async()=>{try{perms=await window.claude?.use?.('permissions')??null;if(perms)permState=await perms.state('motion')}catch(e){}})();
+const waitForTilt=()=>new Promise(ok=>{if(up)return ok(true);const t=setTimeout(()=>{seen=()=>{};ok(false)},1500);seen=()=>{clearTimeout(t);seen=()=>{};ok(true)}});
+const askPhone=()=>Promise.all([window.DeviceMotionEvent,window.DeviceOrientationEvent].map(E=>E?.requestPermission?E.requestPermission().catch(()=>'no'):'granted'));
+const tiltReady=async()=>{
+ if(up)return true;
+ const asked=askPhone(); // must run inside the tap
+ await asked;if(await waitForTilt())return true;
+ if(perms&&!/granted|denied|unavailable/.test(permState)){try{await perms.request(['motion']);permState=await perms.state('motion')}catch(e){} // allowing this reloads the page
+  await askPhone();return waitForTilt()}
+ return false};
+
+const noTilt=()=>{$('note').hidden=false;$('msg').textContent=OFFLINE?"The game can't feel the phone tilt. If you said no to motion, close the game completely, open it again and tap Allow.":LINK?"This view can't feel the phone tilt. The Claude app doesn't pass motion through, so copy this link and paste it into Safari or Chrome. If you're already there, allow motion when it asks.":"This view can't feel the phone tilt. The Claude app doesn't pass motion through, so open this page in Safari or Chrome. If you're already there, allow motion when it asks.";
+ if(LINK){$('url').textContent=LINK;$('url').hidden=$('copy').hidden=false}$('note').scrollIntoView({block:'center'})};
+$('copy').onclick=()=>navigator.clipboard.writeText(LINK).then(()=>$('copy').textContent='Copied',()=>$('copy').textContent='Hold the link to copy');
+$('thumbs').onclick=()=>{mode='thumbs';wake();stayOn();place()};
+
+// ---- Stage: upright until the countdown, then sideways for forehead play, even with rotation lock on ----
+let turn=90;
+const layout=()=>{const w=innerWidth,h=innerHeight,tall=h>w,s=$('stage').style,flat=st.hold=='hand'||phase=='place';if(up&&Math.abs(up.x)>.45)turn=up.x>0?90:-90;
+ const r=tall&&!flat;s.width=(r?h:w)+'px';s.height=(r?w:h)+'px';s.transform=`translate(-50%,-50%) rotate(${r?turn:0}deg)`;$('stage').className=tall&&!r?'tall':'';fit()};
+const fit=()=>{const e=$('word'),s=$('stage'),tall=s.className=='tall',W=s.clientWidth*(mode=='thumbs'&&phase=='play'&&!tall?.58:.92),H=s.clientHeight*(tall?.5:.62);e.style.maxWidth=W+'px';let z=phase=='place'?46:Math.min(170,s.clientHeight*.42);do{e.style.fontSize=z+'px';z*=.93}while(z>22&&(e.scrollWidth>W+1||e.offsetHeight>H))};
+addEventListener('resize',()=>phase!='idle'&&layout());
+const say=(w,sub='')=>{$('word').textContent=w;$('sub').textContent=sub;layout()};
+
+// ---- Round ----
+let phase='idle',level=0,armed=false,left=0,last=0,secs=0,timer,cur,log=[],rounds=[],tapNext,ready;
+const pool=()=>DECK.topics.filter(t=>ps.topics.includes(t.id)).flatMap(t=>t.words.map(w=>({w,t:t.id})));
+const draw=()=>{let all=pool(),p=all.filter(x=>!ps.used.includes(x.w));if(!p.length){const mine=new Set(all.map(x=>x.w)),now=new Set(log.map(x=>x.w));ps.used=ps.used.filter(w=>!mine.has(w)||now.has(w));p=all.filter(x=>!ps.used.includes(x.w));if(!p.length)p=all}
+ cur=p[Math.random()*p.length|0];ps.used.push(cur.w);save();$('play').className='';const t=TOP[cur.t];$('play').style.setProperty('--c',t.bg);$('stage').style.setProperty('--t',t.fg);say(cur.w)};
+const sides=on=>$('yes').hidden=$('no').hidden=!on;
+const place=()=>{show('play');phase='place';level=0;log=[];sides(false);$('clock').textContent='';$('play').className='';$('play').style.setProperty('--c','var(--bg)');$('stage').style.setProperty('--t','var(--snow)');
+ const tap=mode=='thumbs';st.hold=='head'?say('Turn it sideways, onto your forehead',tap?'Then someone taps the screen to start.':'Hold still and the countdown starts.'):say('Turn the screen to your friends',tap?'Then someone taps the screen to start.':'Hold it upright in front of you. The countdown starts by itself.')};
+// In front of you gets longer, so there's time to turn the screen away
+const count=()=>{phase='count';let n=st.hold=='hand'?5:3;const step=()=>{if(phase!='count')return;if(n){say(String(n),st.hold=='hand'?'Screen to your friends':'');S.count();n--;ready=setTimeout(step,1000)}else go()};step()};
+const go=()=>{phase='play';armed=false;base=mode=='tilt'&&up?Math.max(-.4,Math.min(.4,angle())):0;S.go();buzz(80);left=st.time*1000;last=performance.now();secs=st.time;sides(mode=='thumbs');$('clock').textContent=secs;draw();clearInterval(timer);timer=setInterval(tick,100)};
+const tick=()=>{const n=performance.now();left-=n-last;last=n;const s=Math.max(0,Math.ceil(left/1000));if(s!=secs){secs=s;$('clock').textContent=s;if(s<=5&&s>0)S.tick()}if(left<=0)timeUp()};
+const timeUp=()=>{clearInterval(timer);clearTimeout(tapNext);if(phase=='play')log.push({...cur,r:'left'});phase='up';sides(false);$('clock').textContent='';$('play').className='up';$('stage').style.removeProperty('--t');say("Time's up");S.up();buzz([200,80,200,80,400]);ready=setTimeout(finish,2300)};
+
+const mark=ok=>{if(phase!='play')return;log.push({...cur,r:ok?'yes':'no'});phase='flash';$('play').className=ok?'good':'skip';$('stage').style.removeProperty('--t');ok?S.good():S.pass();buzz(ok?60:[30,40,30]);say(ok?'Got it':'Pass',mode=='tilt'?'Now hold it upright again':'');
+ if(mode=='thumbs')tapNext=setTimeout(next,600)};
+const next=()=>{if(phase!='flash')return;phase='play';draw()};
+let tipAt=0,tipDir=0;
+function onTilt(){if(mode!='tilt')return;const now=performance.now();
+ if(phase=='place'){const ok=Math.abs(angle())<.5&&(st.hold=='head'?Math.abs(up.x)>.7:up.y>.7);if(!ok)level=0;else if(!level)level=now;else if(now-level>600)count();return}
+ if(phase=='count')return layoutSoon();
+ const a=lean();
+ if(phase=='play'){if(!armed){armed=Math.abs(a)<LEVEL;return}const d=a<-TIP?1:a>TIP?-1:0;if(!d||d!=tipDir){tipDir=d;tipAt=now}else if(now-tipAt>50){tipDir=0;level=0;mark(d>0)}}
+ else if(phase=='flash'){if(Math.abs(a)>=LEVEL)level=0;else if(!level)level=now;else if(now-level>120){level=0;next()}}}
+let soon;const layoutSoon=()=>{const want=up.x>0?90:-90;if(st.hold=='head'&&Math.abs(up.x)>.45&&want!=turn&&!soon)soon=setTimeout(()=>{soon=0;layout()},150)};
+const finish=()=>{phase='idle';letOff();show('done');rounds.push(0);results()};
+const results=()=>{const n=log.filter(x=>x.r=='yes').length;rounds[rounds.length-1]=n;$('score').textContent=n;$('line').textContent=n==1?'word right':'words right';$('rounds').textContent=rounds.length>1?'Rounds so far: '+rounds.join(', '):'';$('fix').hidden=!log.length;
+ $('list').replaceChildren(...log.map(x=>{const li=document.createElement('li'),b=document.createElement('button'),a=document.createElement('span'),r=document.createElement('span');a.textContent=x.w;r.textContent={yes:'Got it',no:'Passed',left:'Ran out of time'}[x.r];b.className=x.r=='yes'?'y':'n';b.append(a,r);b.onclick=()=>{x.r=x.r=='yes'?'no':'yes';results()};li.append(b);return li}))};
+const stop=()=>{clearInterval(timer);clearTimeout(ready);clearTimeout(tapNext)};
+$('yes').onclick=e=>{e.stopPropagation();mark(true)};$('no').onclick=e=>{e.stopPropagation();mark(false)};
+$('end').onclick=e=>{e.stopPropagation();stop();if(phase=='place'||phase=='count'){phase='idle';letOff();show('setup')}else{if(phase=='play')log.push({...cur,r:'left'});finish()}};
+$('play').onclick=()=>{if(phase=='place')count();else if(phase=='paused'){phase='play';armed=false;last=performance.now();timer=setInterval(tick,100);sides(mode=='thumbs');stayOn();ac?.resume();say(cur.w)}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(phase=='count'){stop();place()}else if(phase=='play'||phase=='flash'){stop();if(phase=='flash')draw();phase='paused';sides(false);say('Paused','Tap to carry on')}});
+let busy=false;
+const start=async()=>{if(busy)return;busy=true;wake();stayOn();mode='tilt';const b=$('start');b.textContent='Checking tilt';const ok=await tiltReady();b.textContent='Start';busy=false;if(ok){$('note').hidden=true;place()}else{letOff();show('setup');noTilt()}};
+
+$('start').onclick=start;$('again').onclick=()=>{if(mode=='thumbs'){wake();stayOn();place()}else start()};$('back').onclick=()=>show('setup');
+
+// ---- Setup choices ----
+const chips=()=>{const all=ps.topics.length==DECK.topics.length;$('topics').innerHTML=`<button data-t="all" aria-pressed="${all}">Everything</button>`+DECK.topics.map(t=>`<button data-t="${t.id}" aria-pressed="${!all&&ps.topics.includes(t.id)}">${esc(t.name)}</button>`).join('');
+ $('times').innerHTML=[30,60,90,120].map(s=>`<button data-s="${s}" aria-pressed="${s==st.time}">${s} seconds</button>`).join('');$('sound').setAttribute('aria-pressed',st.sound);$('sound').textContent=st.sound?'Sound on':'Sound off';
+ for(const b of $('holds').children)b.setAttribute('aria-pressed',b.dataset.h==st.hold);
+ $('how').textContent=(st.hold=='head'?'Sideways on your forehead, screen facing out.':'Upright like a normal phone, screen facing your friends.')+' Tip it down to the floor when you get one, or up to the ceiling to pass.';save();saveSt()};
+$('holds').onclick=e=>{const b=e.target.closest('button');if(b){st.hold=b.dataset.h;chips()}};
+$('topics').onclick=e=>{const t=e.target.dataset.t;if(!t)return;const ids=DECK.topics.map(x=>x.id);if(t=='all'||ps.topics.length==ids.length)ps.topics=t=='all'?ids:[t];else ps.topics=ps.topics.includes(t)?ps.topics.filter(x=>x!=t):[...ps.topics,t];if(!ps.topics.length)ps.topics=ids;chips()};
+$('times').onclick=e=>{const s=+e.target.dataset.s;if(s){st.time=s;chips()}};
+$('sound').onclick=()=>{st.sound=!st.sound;chips()};$('test').onclick=()=>{wake();st.sound=true;chips();S.good()};$('testPass').onclick=()=>{wake();st.sound=true;chips();S.pass()};
+menu();if($('make').hidden)show('home');if(!OFFLINE)useDb();
+}
+</script></body></html>
