@@ -16,7 +16,7 @@ Files here:
 - `scripts/test_tilt.py`: plays rounds with simulated tilting (needs Playwright).
 - `scripts/test_bonus.py`: plays the bonus round.
 - `scripts/test_offline.py` and `assets/offline/`: the version that plays with no internet.
-- `assets/drama.mp3`: the orchestra cue before a bonus question, made by `scripts/sound/drama.py` from public domain (CC0) samples. The build puts it in `sounds.js`.
+- `assets/drama.mp3` and `assets/trombone.mp3`: the orchestra cue before a bonus question and the sad trombone after a wrong answer, made by the scripts in `scripts/sound/` from public domain (CC0) samples. The build puts it in `sounds.js`.
 - `assets/template.html`: the game page. Leave it alone unless the user asks for a change to the game itself; then run the test again.
 
 The page also has a "Make a new pack" button that writes simple packs itself. Packs made here are better researched and have their own picture.
