@@ -36,10 +36,15 @@ h2{font-size:18px;font-weight:700;margin:20px 0 8px}
 .pack{position:relative;height:124px;border-radius:24px;overflow:hidden;text-align:left;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between}
 .pack b{font-size:27px;line-height:1.02;font-weight:800;width:50%;overflow-wrap:break-word}
 .pack.plain b{width:88%}
+#home .body{padding-top:0}#home h1{padding-top:14px}
+#sorts{position:sticky;top:0;z-index:2;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -18px 0;padding:8px 18px;background:var(--bg)}
+#sorts::-webkit-scrollbar{display:none}#sorts button{flex:none}#packs{margin-top:8px}
 .pack span{font-size:15px;font-weight:700}
 .pack svg{position:absolute;right:-6px;bottom:-2px;width:56%;height:112%}
 </style>
 <div id="home" class="view" hidden><div class="body"><h1>Tilt Trivia</h1><p style="margin-top:6px;font-size:19px">Pick a pack. Your friends give the clues.</p>
+ <div class="row" id="sorts" role="group" aria-label="Choose packs"></div>
+ <p id="noPlays" style="margin-top:14px" hidden>Play a round and your favorites will show up here, most played first.</p>
  <div id="packs"></div><p id="noMake" role="status" hidden></p><div class="row" id="upRow" style="margin-top:12px" hidden><button id="update">Check for new packs</button></div></div>
  <div class="foot"><button class="big" id="toMake">Make a new pack</button><button class="quiet" id="toBoard" hidden>Leaderboard</button><button class="quiet" id="toPaste" hidden>Add a copied pack</button></div></div>
 <style>
@@ -152,7 +157,15 @@ const clean=d=>{ // Anything Claude or the database returns is checked and rebui
 MADE=MADE.map(clean).filter(Boolean);
 const bare=p=>({id:p.id,title:p.title,look:p.look,at:p.at,topics:p.topics.map(t=>({name:t.name,words:t.words}))});
 const size=p=>p.topics.reduce((n,t)=>n+t.words.length,0);
-const menu=()=>{$('packs').innerHTML=[...MADE.toSorted((a,b)=>b.at-a.at),...PACKS].map(p=>`<button class="pack${p.hero?'':' plain'}" data-p="${esc(p.id)}" style="background:${p.hero?p.bg:p.pop};color:${p.hero?'#fff7f2':p.popink}">${p.hero?`<svg viewBox="0 0 300 180" aria-hidden="true">${p.hero}</svg>`:''}<b>${esc(p.title)}</b><span>${size(p)} words</span></button>`).join('')};
+// Menu views. Rounds played are counted on this phone only.
+const SORTS=[['new','Newest'],['top','Most played'],['az','A to Z'],['sports','Sports'],['screen','Music, movies, TV'],['places','Places'],['throwback','Throwbacks'],['games','Games'],['food','Food'],['now','Right now']];let sort='new';
+let plays=load('tilt-plays');if(!plays||typeof plays!='object'||Array.isArray(plays)){plays={};for(const e of load('tilt-board')||[]){const p=PACKS.find(p=>p.title==e?.pack);if(p)plays[p.id]=(plays[p.id]||0)+1}keep('tilt-plays',plays)}
+const played=(id,n)=>{plays[id]=Math.max(0,(plays[id]||0)+n);keep('tilt-plays',plays);if(sort=='top')menu()};
+const menu=()=>{const at=p=>p.at||Date.parse(p.added)||0,all=[...MADE,...PACKS].sort((a,b)=>at(b)-at(a)),n=p=>plays[p.id]||0,
+  list=sort=='new'?all:sort=='top'?all.filter(n).sort((a,b)=>n(b)-n(a)):sort=='az'?all.sort((a,b)=>a.title.localeCompare(b.title)):all.filter(p=>p.groups?.includes(sort));
+ $('sorts').innerHTML=SORTS.map(([k,t])=>`<button data-s="${k}" aria-pressed="${k==sort}">${t}</button>`).join('');$('noPlays').hidden=sort!='top'||list.length>0;
+ $('packs').innerHTML=list.map(p=>`<button class="pack${p.hero?'':' plain'}" data-p="${esc(p.id)}" style="background:${p.hero?p.bg:p.pop};color:${p.hero?'#fff7f2':p.popink}">${p.hero?`<svg viewBox="0 0 300 180" aria-hidden="true">${p.hero}</svg>`:''}<b>${esc(p.title)}</b><span>${sort=='top'?`${n(p)} round${n(p)==1?'':'s'} played`:`${size(p)} words`}</span></button>`).join('')};
+$('sorts').onclick=e=>{const k=e.target.dataset.s;if(!k)return;const x=$('sorts').scrollLeft;sort=k;menu();$('sorts').scrollLeft=x;$('sorts').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'});const b=$('sorts').parentElement;b.scrollTop=Math.min(b.scrollTop,$('packs').offsetTop-$('sorts').offsetHeight-8)};
 const stash=()=>keep('tilt-made',MADE.map(bare));
 const useDb=async()=>{try{db=await window.claude?.use?.('db')??null;if(!db)return;
  const local=[...MADE];let first=true;
@@ -317,7 +330,7 @@ let shown=60;const lens=()=>{const have=LENGTHS.filter(n=>fresh().some(e=>lenOf(
 const drawRanks=(id,me,max=99,len=60)=>{const l=ranks(len);$(id).innerHTML=l.map((e,i)=>i<max||e==me?`<li${e==me?' class="me"':''}><i>${1+l.findIndex(x=>x.n==e.n)}</i><div><b>${e==me?'This round':`Round ${e.k}`}</b><small>${esc(e.pack)}, ${clock(e.at)}</small></div><strong>${e.n}</strong></li>`:'').join('')||'<li><div><b>No scores yet</b><small>Play a round to get on the board.</small></div></li>';$('toBoard').hidden=!board.length;return l};
 let entry=null,counting;
 const finish=()=>{phase='idle';letOff();const n=log.filter(x=>x.r=='yes').length,before=ranks(st.secs);entry=null;
- if(log.some(x=>x.r!='left')){entry={k:1+Math.max(0,...board.map(e=>e.k)),n,pack:DECK.title,at:Date.now(),len:st.secs};board.push(entry);keep('tilt-board',board)}
+ if(log.some(x=>x.r!='left')){entry={k:1+Math.max(0,...board.map(e=>e.k)),n,pack:DECK.title,at:Date.now(),len:st.secs};board.push(entry);keep('tilt-board',board);played(DECK.id,1)}
  const top=before[0]?.n??0;show('done');$('done').firstElementChild.scrollTop=0;results();
  $('line').textContent=!n?(entry?'Tough round. Shake it off.':'No words this time'):before.length&&n>top?'New high score!':before.length&&n==top?'Tied for the lead!':n==1?'word right!':'words right!';
  if(n&&(!before.length||n>=top)&&before.length)$('line').textContent+=n==1?' 1 word right':` ${n} words right`;
@@ -326,7 +339,7 @@ const results=()=>{clearInterval(counting);const n=log.filter(x=>x.r=='yes').len
  $('uncount').hidden=!entry;$('fix').hidden=!log.length;
  $('ranksFor').textContent=`Leaderboard, ${st.secs} seconds`;drawRanks('ranks',entry,5,st.secs);
  $('list').replaceChildren(...log.map(x=>{const li=document.createElement('li'),b=document.createElement('button'),a=document.createElement('span'),r=document.createElement('span');a.textContent=x.w;r.textContent={yes:'Got it',no:'Passed',left:'Ran out of time'}[x.r];b.className=x.r=='yes'?'y':'n';b.append(a,r);b.onclick=()=>{x.r=x.r=='yes'?'no':'yes';results();$('line').textContent=log.filter(x=>x.r=='yes').length==1?'word right!':'words right!'};li.append(b);return li}))};
-$('uncount').onclick=()=>{board=board.filter(e=>e!=entry);entry=null;keep('tilt-board',board);results();$('line').textContent="This round doesn't count"};
+$('uncount').onclick=()=>{played(DECK.id,-1);board=board.filter(e=>e!=entry);entry=null;keep('tilt-board',board);results();$('line').textContent="This round doesn't count"};
 $('toBoard').onclick=()=>{$('wipe').textContent='Start a new leaderboard';shown=st.secs;lens();show('board')};$('lens').onclick=e=>{if(e.target.dataset.n){shown=+e.target.dataset.n;lens()}};$('fromBoard').onclick=()=>show('home');
 $('wipe').onclick=()=>{const b=$('wipe');if(b.textContent!='Tap again to clear every score'){b.textContent='Tap again to clear every score';return}board=[];keep('tilt-board',board);b.textContent='Start a new leaderboard';lens()};
 // ---- Confetti: more words, more paper ----
