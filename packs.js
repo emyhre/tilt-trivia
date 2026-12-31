@@ -7396,4 +7396,4 @@ PACK({
   }
  ]
 });
-QUIZZES.push("mariners","pop-girlies","totally-90s");
+QUIZZES.push("disney","happy-new-year","hollywood-80-2010","mariners","nintendo","northwest-lore","pop-girlies","seahawks","snl","totally-90s","winter-days");
