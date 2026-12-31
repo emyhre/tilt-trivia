@@ -161,7 +161,7 @@ MADE=MADE.map(clean).filter(Boolean);
 const bare=p=>({id:p.id,title:p.title,look:p.look,at:p.at,topics:p.topics.map(t=>({name:t.name,words:t.words}))});
 const size=p=>p.topics.reduce((n,t)=>n+t.words.length,0);
 // Menu views. Rounds played are counted on this phone only.
-const SORTS=[['new','Newest'],['top','Most played'],['az','A to Z'],['sports','Sports'],['screen','Music, movies, TV'],['places','Places'],['throwback','Throwbacks'],['games','Games'],['food','Food'],['now','Right now']];let sort='new';
+const SORTS=[['new','Newest'],['top','Most played'],['now','Trending'],['az','A to Z'],['sports','Sports'],['screen','Music, movies, TV'],['places','Places'],['throwback','Throwbacks'],['games','Games'],['food','Food']];let sort='new';
 let plays=load('tilt-plays');if(!plays||typeof plays!='object'||Array.isArray(plays)){plays={};for(const e of load('tilt-board')||[]){const p=PACKS.find(p=>p.title==e?.pack);if(p)plays[p.id]=(plays[p.id]||0)+1}keep('tilt-plays',plays)}
 const played=(id,n)=>{plays[id]=Math.max(0,(plays[id]||0)+n);keep('tilt-plays',plays);if(sort=='top')menu()};
 const menu=()=>{const at=p=>p.at||Date.parse(p.added)||0,all=[...MADE,...PACKS].sort((a,b)=>at(b)-at(a)),n=p=>plays[p.id]||0,
