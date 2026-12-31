@@ -1,5 +1,5 @@
 // Keeps the whole game on the phone. FILES maps each file to the start of its SHA-256. An update downloads only the files that changed and keeps each one as it arrives, so a dropped connection carries on from there next time.
-const NAME='tilt-files',FILES={"./":"ca3809153a94cabc","packs.js":"d690b2a37962e27f","manifest.webmanifest":"cc5d8b4477385610","gabarito.woff2":"d47c15d0736e8d89","icon-180.png":"11403026bbd57976","icon-192.png":"2a6db96192b457eb","icon-512.png":"c2486a73c468a6f0"},BASE=new URL('./',location).href;
+const NAME='tilt-files',FILES={"./":"ca3809153a94cabc","packs.js":"598a1971773eafc6","manifest.webmanifest":"cc5d8b4477385610","gabarito.woff2":"d47c15d0736e8d89","icon-180.png":"11403026bbd57976","icon-192.png":"2a6db96192b457eb","icon-512.png":"c2486a73c468a6f0"},BASE=new URL('./',location).href;
 const key=f=>BASE+'saved/'+FILES[f]+'/'+(f=='./'?'index.html':f);
 const good=async(f,r)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('').startsWith(FILES[f]);
 const get=async(f,c)=>{if(await c.match(key(f)))return;
