@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tilt Trivia</title>
+<meta name="claude:search" content="A party guessing game for one phone with a menu of themed word packs. One player holds the phone facing friends, on the forehead or out in front, and tips it down for a right answer or up to pass, against a countdown with sound effects. Players can also type a theme to have a new pack written. Bold flat colors and huge words. Also known as a heads-up style, charades or guess-the-word game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="Tilt Trivia">
+{{HEAD}}
+<style>
+:root{color-scheme:dark;--bg:#241a22;--btn:#46323f;--pop:#ffc933;--popink:#2b1d00;--snow:#fff7f2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--snow);font:500 17px/1.4 Gabarito,"Avenir Next",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit;border:0}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.view{height:100%;display:flex;flex-direction:column;max-width:620px;margin:0 auto}
+.body{flex:1;overflow-y:auto;padding:14px 18px 18px}
+.foot{padding:10px 18px calc(16px + env(safe-area-inset-bottom,0px))}
+.big{width:100%;height:62px;border-radius:31px;background:var(--pop);color:var(--popink);font-size:22px;font-weight:800}
+.big:disabled{opacity:.5}
+.quiet{min-height:48px;padding:0 18px;border-radius:24px;background:var(--btn);font-weight:700}
+.foot .quiet{width:100%;margin-top:8px}
+h1{font-size:clamp(34px,10vw,48px);line-height:1.02;font-weight:800;overflow-wrap:anywhere}
+h2{font-size:18px;font-weight:700;margin:20px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{min-height:44px;padding:8px 15px;border-radius:22px;background:var(--btn)}
+.row button[aria-pressed=true]{background:var(--snow);color:#1d1a1a;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style></head><body>
+<style>
+#packs{display:grid;gap:12px;margin:16px 0}
+.pack{position:relative;height:124px;border-radius:24px;overflow:hidden;text-align:left;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between}
+.pack b{font-size:27px;line-height:1.02;font-weight:800;width:50%;overflow-wrap:break-word}
+.pack.plain b{width:88%}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}.testSound{display:inline-flex;align-items:center;gap:7px;flex:none;font-size:16px;padding:0 14px}#home .testSound{margin-top:14px}#home h1{font-size:clamp(30px,9vw,44px)}
+#toast{position:fixed;left:18px;right:18px;top:calc(76px + env(safe-area-inset-top,0px));max-width:584px;margin:0 auto;z-index:6;background:var(--snow);color:#1d1a1a;border-radius:18px;padding:14px 16px;font-weight:700;line-height:1.3;box-shadow:0 8px 30px #0007}
+#home .body{padding-top:0}#home h1{padding-top:14px}
+#sorts{position:sticky;top:0;z-index:2;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -18px 0;padding:8px 18px;background:var(--bg)}
+#sorts::-webkit-scrollbar{display:none}#sorts button{flex:none}#packs{margin-top:8px}
+.pack span{font-size:15px;font-weight:700}
+.pack svg{position:absolute;right:-6px;bottom:-2px;width:56%;height:112%}
+</style>
+<div id="home" class="view" hidden><div class="body"><div class="top"><h1>Tilt Trivia</h1><button class="quiet testSound"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Test sound</button></div><p style="margin-top:6px;font-size:19px">Pick a pack. Your friends give the clues.</p>
+ <div class="row" id="sorts" role="group" aria-label="Choose packs"></div>
+ <p id="noPlays" style="margin-top:14px" hidden>Play a round and your favorites will show up here, most played first.</p>
+ <div id="packs"></div><p id="noMake" role="status" hidden></p><div class="row" id="upRow" style="margin-top:12px" hidden><button id="update">Check for new packs</button></div></div>
+ <div class="foot"><button class="big" id="toMake">Make a new pack</button><button class="quiet" id="toBoard" hidden>Leaderboard</button><button class="quiet" id="toPaste" hidden>Add a copied pack</button></div></div>
+<style>
+.hero{display:block;width:100%;height:clamp(110px,22vh,190px);margin:4px 0 10px}
+.hold{border-radius:20px;background:var(--btn);padding:12px 10px;text-align:center;line-height:1.2;font-weight:700}
+.hold svg{display:block;width:100%;height:78px;margin-bottom:6px}
+.hold[aria-pressed=true]{background:var(--snow);color:#1d1a1a}
+#note{background:var(--snow);color:#1d1a1a;border-radius:18px;padding:14px 16px;margin-top:14px}
+#note button{min-height:44px;border-radius:22px;padding:0 16px;margin:10px 6px 0 0;background:var(--bg);color:var(--snow);font-weight:700}
+#url{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;font-size:15px}
+</style>
+<div id="setup" class="view" hidden><div class="body">
+ <div class="top"><button class="quiet" id="toHome">All packs</button><button class="quiet testSound"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Test sound</button></div>
+ <svg class="hero" id="hero" viewBox="0 0 300 180" aria-hidden="true"></svg>
+ <h1 id="name"></h1>
+ <div id="note" hidden><p id="msg"></p><p id="url" hidden></p><button id="copy" hidden>Copy link</button><button id="thumbs">Play with thumbs</button></div>
+ <h2>How will you hold it?</h2>
+ <div class="two" id="holds">
+  <button class="hold" data-h="head"><svg viewBox="0 0 120 78" aria-hidden="true"><path d="M22 78q0-22 34-22t34 22z" fill="#8a7bd8"/><circle cx="56" cy="34" r="22" fill="#e9a77c"/><path d="M34 32q2-22 22-22t22 20q-22-2-44 2z" fill="#5a3524"/><rect x="30" y="12" width="52" height="24" rx="5" fill="#222"/><rect x="34" y="15" width="44" height="18" rx="2" fill="#ffc933"/><path d="M49 45q7 6 14 0" stroke="#5a3524" stroke-width="3" fill="none" stroke-linecap="round"/></svg>On my forehead</button>
+  <button class="hold" data-h="hand"><svg viewBox="0 0 120 78" aria-hidden="true"><path d="M22 78q0-22 34-22t34 22z" fill="#8a7bd8"/><circle cx="56" cy="28" r="20" fill="#e9a77c"/><path d="M36 26q2-20 20-20t20 18q-20-2-40 2z" fill="#5a3524"/><circle cx="49" cy="29" r="2.5" fill="#3a2016"/><circle cx="63" cy="29" r="2.5" fill="#3a2016"/><path d="M50 37q6 5 12 0" stroke="#5a3524" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="43" y="46" width="26" height="44" rx="5" fill="#222"/><rect x="46" y="50" width="20" height="36" rx="2" fill="#ffc933"/></svg>Out in front of me</button>
+ </div>
+ <p id="how" style="margin-top:12px"></p>
+ <h2>Round length</h2><div class="row" id="times" role="group" aria-label="Round length"></div>
+ <h2>Words</h2><div class="row" id="topics" role="group" aria-label="Words"></div>
+ <h2>Sound</h2><div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="test">Hear right</button><button id="testPass">Hear pass</button></div>
+ <div id="mine" hidden><h2>This pack</h2><div class="row"><button id="copyPack">Copy pack</button><button id="drop">Delete pack</button></div><p id="copied" role="status" style="margin-top:8px"></p></div>
+ <p style="margin-top:20px"><claude-share></claude-share></p></div>
+ <div class="foot"><button class="big" id="start">Start</button></div></div>
+<style>
+#theme{width:100%;height:58px;border-radius:18px;background:var(--snow);color:#1d1a1a;font-size:20px;padding:0 16px;margin-top:8px}
+#status{margin-top:18px;font-size:19px;min-height:54px}
+</style>
+<div id="make" class="view" hidden><div class="body">
+ <button class="quiet" id="fromMake">All packs</button>
+ <h1 style="margin-top:16px">Make a new pack</h1>
+ <h2><label for="theme">What's the theme?</label></h2><input id="theme" maxlength="120" autocomplete="off" placeholder="Seattle, bad jobs, Star Wars">
+ <div id="ideasBox"><h2>Or tap an idea</h2><div class="row" id="ideas"></div><div class="row" style="margin-top:8px"><button id="more">More ideas</button></div></div>
+ <p id="status" role="status"></p></div>
+ <div class="foot"><button class="big" id="write">Make this pack</button><button class="quiet" id="surprise">Surprise me</button></div></div>
+<style>
+#play{position:fixed;inset:0;overflow:hidden;background:var(--c,var(--bg))}
+#stage{position:absolute;left:50%;top:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--t,var(--snow));user-select:none;-webkit-user-select:none}
+#word{font-weight:800;line-height:1;text-wrap:balance;padding:0 3%}
+#sub{font-size:20px;font-weight:700;margin-top:14px;padding:0 32px;text-wrap:balance}
+#clock{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}
+#end{position:absolute;top:10px;right:16px;min-height:44px;padding:0 14px;background:none;font-weight:700;opacity:.75}
+.side{position:absolute;top:60px;bottom:0;width:21%;background:none;font-weight:700;font-size:18px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:22px}
+#yes{left:0}#no{right:0}
+.tall .side{top:auto;height:26%;width:50%}
+#play.good{background:#16a35a;--t:#fff}#play.skip{background:#e8691c;--t:#2a0f00}#play.up{background:#b3202e;--t:#fff}
+#done .list{list-style:none;padding:0;margin:12px 0 0}
+#done .list button{width:100%;min-height:48px;display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;background:none;border-bottom:1px solid var(--btn);font-size:19px;padding:6px 0}
+#done .list button.n{opacity:.7}
+#done .list span:last-child{flex:none;font-size:16px;font-weight:700}
+#score{font-size:92px;line-height:1;font-weight:800;color:var(--pop)}
+</style>
+<div id="paste" class="view" hidden><div class="body"><button class="quiet" id="fromPaste">All packs</button>
+ <h1 style="margin-top:16px">Add a copied pack</h1><p style="margin-top:10px">In the Claude version, open a pack you made and tap Copy pack. Then paste it here.</p>
+ <textarea id="packText" aria-label="Copied pack" autocomplete="off" style="width:100%;height:170px;border:0;border-radius:18px;background:var(--snow);color:#1d1a1a;font:16px/1.4 ui-monospace,monospace;padding:14px;margin-top:14px;resize:none"></textarea><p id="pasteNote" role="status" style="margin-top:10px"></p></div>
+ <div class="foot"><button class="big" id="addPack">Add to my packs</button></div></div>
+<div id="play" hidden><div id="stage"><div id="clock"></div><div id="word" aria-live="assertive"></div><div id="sub"></div>
+ <button class="side" id="yes">Got it</button><button class="side" id="no">Pass</button><button id="end">End</button></div></div>
+<style>
+@media(display-mode:standalone){#home h1{margin-top:14px}}
+#score{text-align:center;font-size:150px;line-height:.95}
+#line{text-align:center;font-size:27px;line-height:1.15;font-weight:800;text-wrap:balance}
+.hint{margin:-4px 0 10px;font-size:15px}
+#offer{background:var(--pop);color:var(--popink);border-radius:22px;padding:14px;margin-top:18px}#offer h2{margin:0 0 2px;font-size:22px;font-weight:800}
+#picks{display:grid;gap:8px;margin-top:12px}#picks button{min-height:52px;border-radius:26px;background:var(--bg);color:var(--snow);font-size:19px;font-weight:800;padding:6px 16px}
+#wheels button{background:var(--btn);border-radius:22px;padding:14px 10px;line-height:1.25}#wheels svg{display:block;width:100%;max-width:150px;margin:0 auto 10px}#wheels b{display:block;font-size:22px;font-weight:800}
+#wheelBox{position:relative;width:min(84vw,340px,52vh);margin:26px auto 0}#wheel{display:block;width:100%;transition:transform 3.4s cubic-bezier(.12,.75,.15,1)}#pin{position:absolute;top:-16px;left:50%;width:38px;margin-left:-19px}
+#stake{text-align:center;font-size:44px;font-weight:800;min-height:62px;margin-top:10px;color:var(--pop)}
+#worth{display:inline-block;background:var(--pop);color:var(--popink);border-radius:16px;padding:4px 14px;font-weight:800;font-size:19px;margin-top:12px}
+#bQ{font-size:27px;line-height:1.2;font-weight:800;margin-top:12px;text-wrap:balance}
+#bTime{height:8px;border-radius:4px;background:var(--btn);margin:16px 0;overflow:hidden}#bTime i{display:block;height:100%;background:var(--pop);border-radius:4px}
+#bA{display:grid;gap:10px}#bA button{min-height:60px;border-radius:20px;background:var(--btn);font-size:21px;font-weight:700;padding:8px 16px}#bA button.yes{background:#16803f;color:#fff}#bA button.no{background:#b3202e;color:#fff}#bA button:disabled:not(.yes):not(.no){opacity:.5}
+#bSays{font-size:26px;font-weight:800;text-align:center;margin-top:18px}
+.ranks li{cursor:pointer}.ranks form{display:flex;gap:8px}.ranks input{width:100%;height:44px;border-radius:12px;background:#fff7f2;color:#1d1a1a;border:2px solid #6b5a66;font-size:19px;font-weight:800;padding:0 10px}.ranks .nm{font-size:20px;font-weight:800;background:none;padding:0;text-align:left;overflow-wrap:anywhere;display:block;width:100%}
+.ranks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ranks li{display:flex;align-items:center;gap:12px;background:var(--btn);border-radius:18px;padding:10px 14px}
+.ranks li.me{background:var(--snow);color:#1d1a1a}
+.ranks i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:17px;background:#6b5a66;color:#fff}
+.ranks li:nth-child(1) i{background:#ffc933;color:#2b1d00}.ranks li:nth-child(2) i{background:#cfd6dd;color:#1f262c}.ranks li:nth-child(3) i{background:#d9925a;color:#2c1400}
+.ranks div{flex:1;line-height:1.2}.ranks b{display:block;font-size:20px;font-weight:800;overflow-wrap:anywhere}.ranks small{font-size:14px}
+.ranks strong{font-size:32px;font-weight:800;line-height:1}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+</style>
+<div id="done" class="view" hidden><div class="body"><p id="score"></p><p id="line"></p>
+ <div id="offer" hidden><h2>Bonus question</h2><p>Pick one you got right. Spin for points, then answer to win them.</p><div id="picks"></div></div>
+ <h2 id="ranksFor">Leaderboard</h2><p class="hint">Tap a score to give it a name.</p><ol class="ranks" id="ranks"></ol>
+ <h2 id="fix">Tap a word if the tilt got it wrong</h2><ul class="list" id="list"></ul>
+ <div class="row" style="margin-top:16px"><button id="uncount">Don't count this round</button></div></div>
+ <div class="foot"><button class="big" id="again">Next player</button><div class="two"><button class="quiet" id="back">Settings</button><button class="quiet" id="packsAgain">All packs</button></div></div></div>
+<div id="bonus" class="view" hidden><div class="body"><button class="quiet" id="noBonus">Skip</button>
+ <h1 id="bWord" style="margin-top:14px"></h1>
+ <div id="bPick"><p style="margin:8px 0 14px">Which wheel?</p><div class="two" id="wheels"></div></div>
+ <div id="bSpin" hidden><div id="wheelBox"><svg id="wheel" viewBox="-104 -104 208 208" aria-hidden="true"></svg><svg id="pin" viewBox="0 0 40 34" aria-hidden="true"><path d="M4 2h32L20 32z" fill="#fff7f2"/></svg></div><p id="stake" role="status"></p></div>
+ <div id="bAsk" hidden><p id="worth"></p><p id="bQ"></p><div id="bTime"><i></i></div><div id="bA"></div><p id="bSays" role="status"></p></div></div>
+ <div class="foot"><button class="big" id="bDone" hidden>Back to the scores</button></div></div>
+<div id="board" class="view" hidden><div class="body"><button class="quiet" id="fromBoard">All packs</button>
+ <h1 style="margin-top:16px">Leaderboard</h1><p style="margin:6px 0 16px">Each round length has its own ranking. Scores drop off after 24 hours.</p>
+ <div class="row" id="lens" role="group" aria-label="Round length" style="margin-bottom:14px"></div>
+ <p class="hint">Tap a score to give it a name.</p><ol class="ranks" id="ranks2"></ol><div class="row" style="margin-top:20px"><button id="wipe">Start a new leaderboard</button></div></div></div>
+<p id="toast" role="status" hidden></p>
+<canvas id="confetti" hidden aria-hidden="true"></canvas>
+<video id="awake" playsinline loop hidden src="data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAXWbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAmd0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHfbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABim1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAUpzdGJsAAAAtnN0c2QAAAAAAAAAAQAAAKZhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALGF2Y0MBQsAK/+EAFWdCwAraewEQAAADABAAAAMAQPEiagEABGjOPIAAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAAKrAAACqwAAAAYc3R0cwAAAAAAAAABAAAABAAAIAAAAAAUc3RzcwAAAAAAAAABAAAAAQAAABxzdHNjAAAAAAAAAAEAAAABAAAAAQAAAAEAAAAkc3RzegAAAAAAAAAAAAAABAAAApAAAAAJAAAACQAAAAkAAAAgc3RjbwAAAAAAAAAEAAAGGwAACLsAAAjUAAAI7QAAApl0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAACAAAAAAAAB9AAAAAAAAAAAAAAAAEBAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAEAAABAAAAAAIRbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAfQAAAQoBVxAAAAAAALWhkbHIAAAAAAAAAAHNvdW4AAAAAAAAAAAAAAABTb3VuZEhhbmRsZXIAAAABvG1pbmYAAAAQc21oZAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAABgHN0YmwAAAB+c3RzZAAAAAAAAAABAAAAbm1wNGEAAAAAAAAAAQAAAAAAAAAAAAEAEAAAAAAfQAAAAAAANmVzZHMAAAAAA4CAgCUAAgAEgICAF0AVAAAAAAAfQAAAAT8FgICABRWIVuUABoCAgAECAAAAFGJ0cnQAAAAAAAAfQAAAAT8AAAAgc3R0cwAAAAAAAAACAAAAEAAABAAAAAABAAACgAAAAChzdHNjAAAAAAAAAAIAAAABAAAAAQAAAAEAAAACAAAABAAAAAEAAABYc3RzegAAAAAAAAAAAAAAEQAAABUAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAJHN0Y28AAAAAAAAABQAABgYAAAirAAAIxAAACN0AAAj2AAAAGnNncGQBAAAAcm9sbAAAAAIAAAAB//8AAAAcc2JncAAAAAByb2xsAAAAAQAAABEAAAABAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2MC4xNi4xMDEAAAAIZnJlZQAAAwhtZGF03gIATGF2YzYwLjMxLjEwMgACMEAOAAACegYF//923EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NCByMzEwOCAzMWUxOWY5IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyMyAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTAgcmVmPTEgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MToweDEgbWU9aGV4IHN1Ym1lPTIgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MCBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTAgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9MCB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIHN0aXRjaGFibGU9MSBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTIgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD0xMCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBf///w9FAAE9/4ABGCAHARggBwEYIAcBGCAHAAAABUGaIBf1ARggBwEYIAcBGCAHARggBwAAAAVBmkAX9QEYIAcBGCAHARggBwEYIAcAAAAFQZpgFfUBGCAHARggBwEYIAcBGCAH"></video>
+<script>const PACKS=[],PACK=p=>PACKS.push(p),QUIZZES=[],QUIZ={};</script>
+<script src="packs.js"></script>
+<script>
+{
+const LINK='{{LINK}}',OFFLINE={{OFFLINE}},$=i=>document.getElementById(i),load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+// st: settings for every pack. ps: topics chosen and words already used in the open pack.
+const LENGTHS=[60,90,120];let st={sound:true,hold:'head',...(load('tilt-settings')||{})},DECK,TOP,ps;if(!LENGTHS.includes(st.secs))st.secs=60;
+const saveSt=()=>keep('tilt-settings',st),save=()=>keep('tilt-'+DECK.id,ps);
+const VIEWS=['home','setup','make','paste','board','play','done','bonus'];
+const show=id=>{for(const i of VIEWS)$(i).hidden=i!=id;if(id=='home'||id=='make'||id=='paste'||id=='board')paint(null);else if(DECK)paint(DECK)};
+const paint=p=>{const r=document.documentElement.style;for(const k of ['bg','btn','pop','popink'])p?r.setProperty('--'+k,p[k]):r.removeProperty('--'+k)};
+
+// ---- Packs: PACKS come with the page; MADE are written here by Claude and kept in the artifact's database ----
+let MADE=Array.isArray(load('tilt-made'))?load('tilt-made'):[],db=null;
+const LOOKS=[['#5b1f4d','#84386f','#ffc933','#2b1d00'],['#0f4c4a','#1f6f6b','#ff9f6b','#3a1400'],['#7a2a1c','#a04432','#ffd166','#2e1c00'],['#22407a','#3a5fa8','#ff8fab','#3c0a1b'],['#3f2f7d','#5f4cab','#8be0c8','#08302a'],['#5c4412','#80621f','#8fd8f0','#062830']];
+const HUES=[['#ffc933','#2b1d00'],['#7fd1e0','#062830'],['#f59ab0','#3c0a1b'],['#5a2a83','#fff4ff'],['#e4572e','#240800'],['#c8e06a','#1c2600']];
+const clean=d=>{ // Anything Claude or the database returns is checked and rebuilt as plain text
+ if(!d||typeof d!='object'||!Array.isArray(d.topics))return null;const seen=new Set,topics=[];
+ for(const t of d.topics.slice(0,6)){const words=[];for(let w of Array.isArray(t?.words)?t.words:[]){if(typeof w!='string')continue;w=w.replace(/\s+/g,' ').trim();const k=w.toLowerCase();if(!w||w.length>36||seen.has(k))continue;seen.add(k);words.push(w)}
+  if(words.length>4){const [bg,fg]=HUES[topics.length];topics.push({id:'t'+topics.length,name:String(t.name||'Words').slice(0,24),bg,fg,words})}}
+ if(seen.size<30||!topics.length)return null;const look=LOOKS[Math.abs(d.look|0)%LOOKS.length];
+ return {id:/^made-[a-z0-9]+$/.test(d.id)?d.id:'made-'+Date.now().toString(36),title:String(d.title||'New pack').slice(0,32),look:Math.abs(d.look|0)%LOOKS.length,at:+d.at||Date.now(),made:true,bg:look[0],btn:look[1],pop:look[2],popink:look[3],topics}};
+MADE=MADE.map(clean).filter(Boolean);
+const bare=p=>({id:p.id,title:p.title,look:p.look,at:p.at,topics:p.topics.map(t=>({name:t.name,words:t.words}))});
+const size=p=>p.topics.reduce((n,t)=>n+t.words.length,0);
+// Menu views. Rounds played are counted on this phone only.
+const SORTS=[['new','Newest'],['top','Most played'],['now','Trending'],['az','A to Z'],['sports','Sports'],['screen','Music, movies, TV'],['places','Places'],['throwback','Throwbacks'],['games','Games'],['food','Food']];let sort='new';
+let plays=load('tilt-plays');if(!plays||typeof plays!='object'||Array.isArray(plays)){plays={};for(const e of load('tilt-board')||[]){const p=PACKS.find(p=>p.title==e?.pack);if(p)plays[p.id]=(plays[p.id]||0)+1}keep('tilt-plays',plays)}
+const played=(id,n)=>{plays[id]=Math.max(0,(plays[id]||0)+n);keep('tilt-plays',plays);if(sort=='top')menu()};
+const menu=()=>{const at=p=>p.at||Date.parse(p.added)||0,all=[...MADE,...PACKS].sort((a,b)=>at(b)-at(a)),n=p=>plays[p.id]||0,
+  list=sort=='new'?all:sort=='top'?all.filter(n).sort((a,b)=>n(b)-n(a)):sort=='az'?all.sort((a,b)=>a.title.localeCompare(b.title)):all.filter(p=>p.groups?.includes(sort));
+ $('sorts').innerHTML=SORTS.map(([k,t])=>`<button data-s="${k}" aria-pressed="${k==sort}">${t}</button>`).join('');$('noPlays').hidden=sort!='top'||list.length>0;
+ $('packs').innerHTML=list.map(p=>`<button class="pack${p.hero?'':' plain'}" data-p="${esc(p.id)}" style="background:${p.hero?p.bg:p.pop};color:${p.hero?'#fff7f2':p.popink}">${p.hero?`<svg viewBox="0 0 300 180" aria-hidden="true">${p.hero}</svg>`:''}<b>${esc(p.title)}</b><span>${sort=='top'?`${n(p)} round${n(p)==1?'':'s'} played`:`${size(p)} words`}</span></button>`).join('')};
+$('sorts').onclick=e=>{const k=e.target.dataset.s;if(!k)return;const x=$('sorts').scrollLeft;sort=k;menu();$('sorts').scrollLeft=x;$('sorts').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'});const b=$('sorts').parentElement;b.scrollTop=Math.min(b.scrollTop,$('packs').offsetTop-$('sorts').offsetHeight-8)};
+const stash=()=>keep('tilt-made',MADE.map(bare));
+const useDb=async()=>{try{db=await window.claude?.use?.('db')??null;if(!db)return;
+ const local=[...MADE];let first=true;
+ db.collection('packs').onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;const got=s.docs.map(d=>clean(d.data())).filter(Boolean);
+  if(first&&!s.metadata.fromCache){first=false;for(const p of local)if(!got.some(g=>g.id==p.id)&&!gone.has(p.id)){got.push(p);db.doc('packs/'+p.id).set(bare(p)).catch(()=>{})}}
+  else for(const p of MADE)if(unsaved.has(p.id)&&!got.some(g=>g.id==p.id))got.push(p);
+  MADE=got.filter(p=>!gone.has(p.id));stash();menu()},()=>{db=null})}catch(e){db=null}};
+const gone=new Set,unsaved=new Set;
+const openPack=id=>{const p=[...MADE,...PACKS].find(p=>p.id==id);if(!p)return;DECK=p;if(QUIZZES.includes(p.id)&&!QUIZ[p.id]){const q=document.createElement('script');q.src=`quiz-${p.id}.js`;document.head.append(q)}TOP=Object.fromEntries(p.topics.map(t=>[t.id,t]));const s=load('tilt-'+id);ps={topics:p.topics.map(t=>t.id),used:[]};
+ if(s&&Array.isArray(s.topics)&&Array.isArray(s.used)){ps.used=s.used;const t=s.topics.filter(t=>TOP[t]);if(t.length)ps.topics=t}
+ $('name').textContent=p.title;$('hero').innerHTML=p.hero||'';$('hero').style.display=p.hero?'':'none';$('name').style.marginTop=p.hero?'':'18px';$('mine').hidden=!p.made;$('drop').textContent='Delete pack';$('note').hidden=true;chips();show('setup');$('setup').firstElementChild.scrollTop=0};
+$('packs').onclick=e=>{const b=e.target.closest('.pack');if(b)openPack(b.dataset.p)};
+$('toHome').onclick=$('packsAgain').onclick=$('fromMake').onclick=()=>{drawRanks('ranks2');show('home')};
+$('drop').onclick=()=>{const b=$('drop');if(b.textContent!='Tap again to delete'){b.textContent='Tap again to delete';return}
+ const id=DECK.id;gone.add(id);MADE=MADE.filter(p=>p.id!=id);stash();menu();show('home');db?.doc('packs/'+id).delete().catch(()=>{})};
+
+// ---- Make a pack ----
+const IDEAS=['Things in a junk drawer','Terrible first jobs','The year 1999','The year 2016','Breakfast','Superpowers nobody wants','Things dogs think about','High school','The Pacific Northwest','Famous heists','Things you do at an airport','Video games','Wedding disasters','Musicals','Space','Board games','Things found at the beach','Famous duos','Grocery store','Sports moments','Cartoons','Weather','Things that beep','Kitchen disasters'];
+let sample=null,ctl;
+const ideas=()=>$('ideas').innerHTML=IDEAS.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>`<button>${esc(x[1])}</button>`).join('');ideas();
+$('ideas').onclick=e=>{if(e.target.tagName=='BUTTON'){$('theme').value=e.target.textContent;$('status').textContent='';hot()}};$('more').onclick=ideas;
+$('toMake').onclick=()=>{$('status').textContent='';show('make')};
+const prompt=(theme,titles)=>`Write a word pack for a party guessing game like charades. One player shows a word to friends without seeing it, and the friends describe or act it out.
+
+Theme: ${theme?JSON.stringify(theme):'you choose. Pick something specific, fun and a little unexpected, or something people are talking about right now.'}
+Packs that already exist, so choose something different from these: ${JSON.stringify(titles)}
+
+Rules:
+- 5 topics that split up the theme, each with a short plain name (at most 18 characters) and 24 words. Call the last topic Act it out: the theme's own characters, places, dances and moves that are fun to act.
+- Every word must clearly belong to this theme even when seen on its own. Choose the specific thing over the general one: for the Pacific Northwest, "Ballard" or "Fremont Troll", not "Tent" or "Umbrella".
+- The guesser has to say the exact answer, so everyone must agree the moment it's right. Use mostly proper nouns: people, titles, brands, places, teams, characters, catchphrases. Otherwise use the plain, usual name of one thing. Never a description or a scene: "Tetris", not "Fitting falling blocks"; "Raccoon", not "Raccoon in the cooler".
+- Nearly every teenager and adult playing should know each word. If a name or title is recent, be sure it is real and spelled right.
+- Each entry is one to four words, at most 30 characters, with no extra words the guesser would also have to say.
+- About half easy, a third medium, the rest hard but gettable. No near duplicates across the pack.
+- Suitable for a family with teenagers: nothing sexual or cruel, no drinking, no party politics, no digs at anyone's looks. No people who died recently.
+- The pack title is one to three words.
+
+Reply with only JSON in this form: {"title":"Junk Drawer","topics":[{"name":"Tiny things","words":["Rubber band","Swiss Army knife"]}]}`;
+const WHY={not_granted:"Claude wasn't allowed to help on this page, so it can't write a pack.",sampling_disabled:"Claude isn't available for this account here.",rate_limited:"You've reached a Claude limit for now. Try again later.",session_expired:'Sign in to Claude again, then try once more.',refused:"Claude couldn't make a pack from that theme. Try another one.",cancelled:'Stopped.'};
+const idle=on=>{$('surprise').hidden=$('ideasBox').hidden=!on;$('theme').disabled=!on;$('write').textContent=on?'Make this pack':'Stop'};
+// Reads the answer even when the connection drops part-way: every finished word that arrived is kept
+const read=text=>{const a=text.indexOf('{'),z=text.lastIndexOf('}');try{return JSON.parse(text.slice(a,z+1))}catch(e){}
+ const str='"((?:[^"\\\\]|\\\\.)*)"',un=x=>{try{return JSON.parse('"'+x+'"')}catch(e){return ''}};
+ return {title:un(text.match(new RegExp('"title"\\s*:\\s*'+str))?.[1]||'New pack'),topics:[...text.matchAll(new RegExp('"name"\\s*:\\s*'+str+'\\s*,\\s*"words"\\s*:\\s*\\[([^\\]]*)','g'))].map(m=>({name:un(m[1]),words:[...m[2].matchAll(new RegExp(str,'g'))].map(w=>un(w[1]))}))}};
+// Searching the web takes much longer, so it's only for themes that need it, and never right after a dropped connection
+const FRESH=/\b20[2-9]\d\b|\b(now|new|latest|current|today|this (week|month|year)|trend\w*|viral|memes?|online|pop culture|news)\b/i;
+let dropped=false;
+const write=async theme=>{if(!sample)return;ctl=new AbortController;idle(false);stayOn();let got='';
+ $('status').textContent='Thinking up words. This can take a minute or two, so keep this screen open.';
+ try{const lim=await sample.limits().catch(()=>null),opt={signal:ctl.signal,cache:false,onText:({text})=>{got=text;const n=(text.match(/"[^"]+"\s*[,\]]/g)||[]).length;if(n)$('status').textContent=`${n} words so far`}};
+  if(lim?.webSearch&&!dropped&&(!theme||FRESH.test(theme)))opt.webSearch=true;
+  let cut=false;try{got=(await sample(prompt(theme,[...MADE,...PACKS].map(p=>p.title)),opt)).text}catch(e){if(e?.code=='cancelled'||e?.code=='refused')throw e;got=e?.text||got;cut=true;if(!got)throw e}
+  const p=clean({...read(got),id:'',look:MADE.length,at:Date.now()});if(!p)throw{code:cut?'upstream_error':'invalid_json'};
+  dropped=false;MADE.push(p);unsaved.add(p.id);stash();menu();$('theme').value='';$('status').textContent='';hot();const away=$('make').hidden;
+  if(db)db.doc('packs/'+p.id).set(bare(p)).then(()=>unsaved.delete(p.id),()=>{});if(!away)openPack(p.id)
+ }catch(e){const c=e?.code||'page_error';if(c=='upstream_error')dropped=true;
+  $('status').textContent=(WHY[c]||(c=='upstream_error'||!navigator.onLine?"The connection dropped before the words arrived. Tap Make this pack to try a quicker way that skips the web search.":c=='invalid_json'?"Claude's answer came back garbled. Tap Make this pack to try again.":"That didn't work."))+(WHY[c]?'':` (${c})`)}
+ finally{ctl=null;idle(true);letOff()}};
+$('write').onclick=()=>{if(ctl){ctl.abort();return}const t=$('theme').value.trim();if(t)write(t);else{$('status').textContent='Type a theme first, or tap Surprise me.';$('theme').focus()}};
+$('surprise').onclick=()=>write('');$('theme').onkeydown=e=>{if(e.key=='Enter'&&!ctl)$('write').click()};
+const hot=()=>window.claude?.hot?.snapshot?.(()=>({theme:$('theme').value}));$('theme').oninput=hot;window.claude?.hot?.ready?.(d=>{if(d?.theme){$('theme').value=d.theme;show('make')}});
+// A copied pack is plain text that carries the words from one version of the game to the other
+$('copyPack').onclick=()=>navigator.clipboard.writeText('TILT1:'+JSON.stringify(bare(DECK))).then(()=>$('copied').textContent='Copied. Paste it into the offline version.',()=>$('copied').textContent="Copying isn't allowed in this view.");
+$('toPaste').onclick=()=>{$('pasteNote').textContent='';show('paste')};$('fromPaste').onclick=()=>show('home');
+$('addPack').onclick=()=>{let p=null;try{p=clean(JSON.parse($('packText').value.trim().replace(/^TILT1:/,'')))}catch(e){}if(!p){$('pasteNote').textContent="That isn't a copied pack. Copy it again and paste all of it.";return}
+ MADE=[...MADE.filter(x=>x.id!=p.id),p];gone.delete(p.id);stash();menu();$('packText').value='';openPack(p.id)};
+if(OFFLINE){$('toMake').hidden=true;$('toPaste').hidden=false;$('noMake').hidden=false;const note=t=>$('noMake').textContent=t;
+ if(!('serviceWorker' in navigator))note("This browser can't save the game for offline play.");
+ else{const sw=navigator.serviceWorker,SAVED='Saved on this phone. Plays with no internet.';let had=!!sw.controller,ready=false,reg=null,busy=false;note(had?SAVED:'Saving for offline play. Keep this open for a moment.');navigator.storage?.persist?.().catch(()=>{});
+  // A finished update shows as soon as nobody is playing
+  const swap=()=>{if(ready&&!$('home').hidden)location.reload()};new MutationObserver(swap).observe($('home'),{attributes:true,attributeFilter:['hidden']});
+  sw.addEventListener('controllerchange',()=>{if(had){ready=true;note('New version ready.');swap()}else{had=true;note(SAVED);$('upRow').hidden=false}});
+  const follow=w=>{if(!w)return;note(had?'Downloading the new version. Keep this open.':'Saving for offline play. Keep this open for a moment.');w.addEventListener('statechange',()=>{if(w.state=='redundant'&&!ready)note((had?'The connection dropped partway through the update.':"Couldn't finish saving for offline play.")+' What arrived is kept. Tap Check for new packs to carry on.')})};
+  const check=async asked=>{if(busy||ready)return;busy=true;$('update').disabled=true;if(asked)note('Checking...');try{reg??=await sw.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>follow(r.installing));follow(r.installing);return r});await reg.update();if(asked&&!reg.installing&&!reg.waiting&&!ready)note('You have the newest packs.')}catch(e){if(asked||!had)note("Couldn't check. Try again with a better signal."+(had?' Your saved packs still work.':''))}finally{busy=false;$('update').disabled=false;$('upRow').hidden=false}};
+  $('update').onclick=()=>check(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check(false)});check(false)}}
+else (async()=>{try{sample=await window.claude?.use?.('sample')??null}catch(e){}$('toMake').hidden=!sample;if(!sample){$('noMake').hidden=false;$('noMake').textContent="Making packs needs Claude, which this view can't reach."}})();
+
+// ---- Sound ----
+let ac;
+// iPhones cut a page's sound off after a call, a lock or a switch to another app, and often don't give it back. So after any of those, the next tap builds the sound again from nothing.
+let stale=false;
+const wake=fresh=>{try{const a=navigator.audioSession;if(a){if(stale||fresh)a.type='auto';a.type='playback'}}catch(e){}
+ try{if(ac&&(fresh||stale||ac.state=='closed')){ac.close().catch(()=>{});ac=null}stale=false;
+  ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume().catch(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start()}catch(e){}};
+// Is the sound clock really moving? A cut-off one can still claim to be running.
+const alive=async()=>{const a=ac,t=a?.currentTime;await new Promise(d=>setTimeout(d,350));return !!a&&a==ac&&a.state=='running'&&a.currentTime>t};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stale=true});addEventListener('pageshow',e=>{if(e.persisted)stale=true});
+for(const e of ['touchend','click'])document.addEventListener(e,()=>{if(ac&&(stale||ac.state!='running'))wake()},true);
+let hush;const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(hush);hush=setTimeout(()=>$('toast').hidden=true,6000)};
+const testSound=async()=>{st.sound=true;saveSt();if(DECK)chips();wake(true);S.good();toast('Playing a bell...');toast(await alive()?"You should hear a bell. If you don't, turn the volume up and check that the sound isn't going to Bluetooth.":'The sound was stuck. Tap Test sound once more.')};
+for(const b of document.querySelectorAll('.testSound'))b.onclick=testSound;
+const tone=(f,at,len,{type='triangle',to=f,vol=.35}={})=>{if(!ac||!st.sound)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.03)};
+// A struck bell: a pure tone plus higher partials that each fade sooner than the one below
+const bell=(f,at,vol,ring)=>{for(const [m,v,l] of [[1,1,1],[1.003,.35,.95],[2,.45,.7],[3.01,.22,.42],[4.2,.14,.22],[5.43,.08,.12]]){if(!ac||!st.sound)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain(),d=ring*l;o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}};
+// A soft rush of air that falls in pitch, like a card sliding away
+const swoosh=(at,len,vol)=>{if(!ac||!st.sound)return;const t=ac.currentTime+at,n=ac.createBuffer(1,ac.sampleRate*len|0,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=n;q.type='bandpass';q.Q.value=1.1;q.frequency.setValueAtTime(2600,t);q.frequency.exponentialRampToValueAtTime(320,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+len*.28);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(q).connect(g).connect(ac.destination);s.start(t)};
+// A marimba bar: a warm low note with a short woody knock on top
+const mallet=(f,at,vol)=>{if(!ac||!st.sound)return;for(const [m,v,l] of [[1,1,.75],[2,.12,.3],[3.93,.3,.13],[9.6,.1,.04]]){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+l);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+l+.02)}};
+const cheer=n=>{const run=n?[523.3,659.3,784,1046.5]:[392,440];run.forEach((f,i)=>bell(f,i*.11,.24,1.6));if(n){bell(1318.5,.48,.3,5);bell(1568,.48,.26,5);bell(2093,.6,.2,4)}};
+// ---- Bonus round sounds, all made here ----
+const out=(at,len,vol,{rise=.02,hold=0,cut=0,to=cut,q=.8}={})=>{const t=ac.currentTime+at,g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+rise);g.gain.setValueAtTime(vol,t+rise+hold);g.gain.exponentialRampToValueAtTime(.0001,t+len);g.connect(ac.destination);if(!cut)return g;const f=ac.createBiquadFilter();f.type='lowpass';f.Q.value=q;f.frequency.setValueAtTime(cut,t);f.frequency.exponentialRampToValueAtTime(to,t+rise+hold+.01);f.connect(g);return f};
+const osc=(type,f,at,len,dest,{det=0,to=f,vib=0}={})=>{const t=ac.currentTime+at,o=ac.createOscillator();o.type=type;o.detune.value=det;o.frequency.setValueAtTime(f,t);if(to!=f)o.frequency.exponentialRampToValueAtTime(to,t+len);if(vib){const l=ac.createOscillator(),d=ac.createGain();l.frequency.value=5.5;d.gain.setValueAtTime(0,t);d.gain.linearRampToValueAtTime(vib,t+len*.4);l.connect(d).connect(o.frequency);l.start(t);l.stop(t+len)}o.connect(dest);o.start(t);o.stop(t+len+.02)};
+const timp=(at,vol=.6)=>{osc('sine',98,at,.9,out(at,.9,vol,{rise:.005}),{to:58});osc('triangle',150,at,.12,out(at,.12,vol*.5,{rise:.004}),{to:70})};
+// Low brass and strings together
+const orch=(notes,at,len,vol,o)=>{const d=out(at,len,vol,{cut:500,to:2600,rise:.05,hold:len*.35,...o});for(const f of notes)for(const det of [-9,8])osc('sawtooth',f,at,len,d,{det,vib:len>1?f*.008:0})};
+const ok=()=>ac&&st.sound;
+// A swell, then dun, dun, DUNNN. The last hit lands DRAMA seconds in.
+const DRAMA=2.15;
+const drama=()=>{if(!ok())return;orch([110,130.8,155.6,220],0,1.35,.085,{rise:1.15,hold:.02,cut:300,to:2400});for(let i=0;i<11;i++)timp(i*.11,.04+i*.022);
+ orch([130.8,155.6,185,261.6],1.35,.32,.1);timp(1.35,.5);orch([116.5,138.6,164.8,233.1],1.75,.32,.1);timp(1.75,.5);
+ orch([49,98,116.5,138.6,164.8,196],DRAMA,2.5,.1,{hold:.9,to:3000});timp(DRAMA,.75);osc('sine',49,DRAMA,2.2,out(DRAMA,2.2,.35,{rise:.01}))};
+const clack=v=>{if(!ok())return;osc('square',1900,0,.022,out(0,.022,v,{rise:.002}),{to:900});osc('triangle',420,0,.05,out(0,.05,v*1.6,{rise:.002}),{to:240})};
+const land=big=>{if(!ok())return;timp(0,.6);orch(big?[196,246.9,293.7,392,493.9]:[196,246.9,293.7],0,big?1.6:.7,.07,{to:3800});if(big)[784,987.8,1174.7,1568].forEach((f,i)=>bell(f,.08+i*.09,.2,3))};
+const coin=i=>{if(!ok())return;const f=1244.5*2**(Math.min(i,14)/12);osc('triangle',f,0,.06,out(0,.06,.28,{rise:.003}));osc('triangle',f*1.26,.055,.32,out(.055,.32,.3,{rise:.003}));osc('sine',f*2.76,.055,.2,out(.055,.2,.09,{rise:.003}))};
+const trombone=()=>{if(!ok())return;[[233.1,0,.42],[220,.46,.42],[207.7,.92,.42],[196,1.38,1.5]].forEach(([f,at,len],i)=>{const d=out(at,len,.2,{cut:420,to:1500,rise:.07,hold:len*.45,q:4});osc('sawtooth',f*.97,at,.09,d,{to:f});osc('sawtooth',f,at+.08,len-.08,d,{vib:i==3?9:0,to:i==3?f*.94:f});osc('triangle',f/2,at,len,d)})};
+const tock=i=>{if(!ok())return;osc('triangle',i%2?520:660,0,.05,out(0,.05,.12,{rise:.003}),{to:i%2?380:480})};
+const S={count:()=>tone(440,0,.16),go:()=>{tone(660,0,.12);tone(880,.12,.4,{vol:.45})},good:()=>{bell(1046.5,0,.28,3.5);bell(1568,.13,.42,6)},
+ pass:()=>{swoosh(0,.42,.5);mallet(392,.05,.5);mallet(261.6,.19,.6)},tick:()=>tone(1100,0,.06,{type:'square',vol:.12}),up:()=>{for(const i of [0,.24,.48])tone(196,i,.2,{type:'sawtooth',vol:.32});tone(110,.72,.8,{type:'sawtooth',to:70,vol:.38})}};
+const buzz=p=>{try{navigator.vibrate?.(p)}catch(e){}};
+
+// ---- Keep the screen on while nobody is touching it ----
+let lock;
+const stayOn=()=>{navigator.wakeLock?.request('screen').then(l=>lock=l,()=>{});$('awake').play()?.catch(()=>{})};
+const letOff=()=>{lock?.release?.().catch(()=>{});lock=null;$('awake').pause()};
+
+
+// ---- Tilt ----
+// up is the direction of gravity seen from the phone. up.z: 1 = screen faces the ceiling, 0 = upright, -1 = faces the floor.
+// lean is that angle in radians, measured from how this player was holding the phone when the round began.
+const TIP=.6,LEVEL=.36;
+let up=null,base=0,mode='tilt',perms=null,permState='',seen=()=>{};
+const rad=Math.PI/180,angle=()=>Math.asin(Math.max(-1,Math.min(1,up.z))),lean=()=>angle()-base;
+addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;const b=e.beta*rad,g=e.gamma*rad;up={x:-Math.cos(b)*Math.sin(g),y:Math.sin(b),z:Math.cos(b)*Math.cos(g)};seen();onTilt()});
+(async()=>{try{perms=await window.claude?.use?.('permissions')??null;if(perms)permState=await perms.state('motion')}catch(e){}})();
+const waitForTilt=()=>new Promise(ok=>{if(up)return ok(true);const t=setTimeout(()=>{seen=()=>{};ok(false)},1500);seen=()=>{clearTimeout(t);seen=()=>{};ok(true)}});
+const askPhone=()=>Promise.all([window.DeviceMotionEvent,window.DeviceOrientationEvent].map(E=>E?.requestPermission?E.requestPermission().catch(()=>'no'):'granted'));
+const tiltReady=async()=>{
+ if(up)return true;
+ const asked=askPhone(); // must run inside the tap
+ await asked;if(await waitForTilt())return true;
+ if(perms&&!/granted|denied|unavailable/.test(permState)){try{await perms.request(['motion']);permState=await perms.state('motion')}catch(e){} // allowing this reloads the page
+  await askPhone();return waitForTilt()}
+ return false};
+
+const noTilt=()=>{$('note').hidden=false;$('msg').textContent=OFFLINE?"The game can't feel the phone tilt. If you said no to motion, close the game completely, open it again and tap Allow.":LINK?"This view can't feel the phone tilt. The Claude app doesn't pass motion through, so copy this link and paste it into Safari or Chrome. If you're already there, allow motion when it asks.":"This view can't feel the phone tilt. The Claude app doesn't pass motion through, so open this page in Safari or Chrome. If you're already there, allow motion when it asks.";
+ if(LINK){$('url').textContent=LINK;$('url').hidden=$('copy').hidden=false}$('note').scrollIntoView({block:'center'})};
+$('copy').onclick=()=>navigator.clipboard.writeText(LINK).then(()=>$('copy').textContent='Copied',()=>$('copy').textContent='Hold the link to copy');
+$('thumbs').onclick=()=>{mode='thumbs';wake();stayOn();place()};
+
+// ---- Stage: upright until the countdown, then sideways for forehead play, even with rotation lock on ----
+let turn=90;
+const layout=()=>{const w=innerWidth,h=innerHeight,tall=h>w,s=$('stage').style,flat=st.hold=='hand'||phase=='place';if(up&&Math.abs(up.x)>.45)turn=up.x>0?90:-90;
+ const r=tall&&!flat;s.width=(r?h:w)+'px';s.height=(r?w:h)+'px';s.transform=`translate(-50%,-50%) rotate(${r?turn:0}deg)`;$('stage').className=tall&&!r?'tall':'';fit()};
+const fit=()=>{const e=$('word'),s=$('stage'),tall=s.className=='tall',W=s.clientWidth*(mode=='thumbs'&&phase=='play'&&!tall?.58:.92),H=s.clientHeight*(tall?.5:.62);e.style.maxWidth=W+'px';let z=phase=='place'?46:Math.min(170,s.clientHeight*.42);do{e.style.fontSize=z+'px';z*=.93}while(z>22&&(e.scrollWidth>W+1||e.offsetHeight>H))};
+addEventListener('resize',()=>phase!='idle'&&layout());
+const say=(w,sub='')=>{$('word').textContent=w;$('sub').textContent=sub;layout()};
+
+// ---- Round ----
+let phase='idle',level=0,armed=false,left=0,last=0,secs=0,timer,cur,log=[],tapNext,ready;
+const pool=()=>DECK.topics.filter(t=>ps.topics.includes(t.id)).flatMap(t=>t.words.map(w=>({w,t:t.id})));
+const draw=()=>{let all=pool(),p=all.filter(x=>!ps.used.includes(x.w));if(!p.length){const mine=new Set(all.map(x=>x.w)),now=new Set(log.map(x=>x.w));ps.used=ps.used.filter(w=>!mine.has(w)||now.has(w));p=all.filter(x=>!ps.used.includes(x.w));if(!p.length)p=all}
+ cur=p[Math.random()*p.length|0];ps.used.push(cur.w);save();$('play').className='';const t=TOP[cur.t];$('play').style.setProperty('--c',t.bg);$('stage').style.setProperty('--t',t.fg);say(cur.w)};
+const sides=on=>$('yes').hidden=$('no').hidden=!on;
+const place=()=>{alive().then(ok=>{if(!ok)stale=true});show('play');phase='place';level=0;log=[];sides(false);$('clock').textContent='';$('play').className='';$('play').style.setProperty('--c','var(--bg)');$('stage').style.setProperty('--t','var(--snow)');
+ const tap=mode=='thumbs';st.hold=='head'?say('Turn it sideways, onto your forehead',tap?'Then someone taps the screen to start.':'Hold still and the countdown starts.'):say('Turn the screen to your friends',tap?'Then someone taps the screen to start.':'Hold it upright in front of you. The countdown starts by itself.')};
+// In front of you gets longer, so there's time to turn the screen away
+const count=()=>{phase='count';let n=st.hold=='hand'?5:3;const step=()=>{if(phase!='count')return;if(n){say(String(n),st.hold=='hand'?'Screen to your friends':'');S.count();n--;ready=setTimeout(step,1000)}else go()};step()};
+const go=()=>{phase='play';armed=false;base=mode=='tilt'&&up?Math.max(-.4,Math.min(.4,angle())):0;S.go();buzz(80);left=st.secs*1000;last=performance.now();secs=st.secs;sides(mode=='thumbs');$('clock').textContent=secs;draw();clearInterval(timer);timer=setInterval(tick,100)};
+const tick=()=>{const n=performance.now();left-=n-last;last=n;const s=Math.max(0,Math.ceil(left/1000));if(s!=secs){secs=s;$('clock').textContent=s;if(s<=5&&s>0)S.tick()}if(left<=0)timeUp()};
+const timeUp=()=>{clearInterval(timer);clearTimeout(tapNext);if(phase=='play')log.push({...cur,r:'left'});phase='up';sides(false);$('clock').textContent='';$('play').className='up';$('stage').style.removeProperty('--t');say("Time's up");S.up();buzz([200,80,200,80,400]);ready=setTimeout(finish,2300)};
+
+const mark=ok=>{if(phase!='play')return;log.push({...cur,r:ok?'yes':'no'});phase='flash';$('play').className=ok?'good':'skip';$('stage').style.removeProperty('--t');ok?S.good():S.pass();buzz(ok?60:[30,40,30]);say(ok?'Got it':'Pass',mode=='tilt'?'Now hold it upright again':'');
+ if(mode=='thumbs')tapNext=setTimeout(next,600)};
+const next=()=>{if(phase!='flash')return;phase='play';draw()};
+let tipAt=0,tipDir=0;
+function onTilt(){if(mode!='tilt')return;const now=performance.now();
+ if(phase=='place'){const ok=Math.abs(angle())<.5&&(st.hold=='head'?Math.abs(up.x)>.7:up.y>.7);if(!ok)level=0;else if(!level)level=now;else if(now-level>600)count();return}
+ if(phase=='count')return layoutSoon();
+ const a=lean();
+ if(phase=='play'){if(!armed){armed=Math.abs(a)<LEVEL;return}const d=a<-TIP?1:a>TIP?-1:0;if(!d||d!=tipDir){tipDir=d;tipAt=now}else if(now-tipAt>50){tipDir=0;level=0;mark(d>0)}}
+ else if(phase=='flash'){if(Math.abs(a)>=LEVEL)level=0;else if(!level)level=now;else if(now-level>120){level=0;next()}}}
+let soon;const layoutSoon=()=>{const want=up.x>0?90:-90;if(st.hold=='head'&&Math.abs(up.x)>.45&&want!=turn&&!soon)soon=setTimeout(()=>{soon=0;layout()},150)};
+// ---- Leaderboard: kept on this phone, one entry a round, each for 24 hours ----
+const DAY=864e5;let board=load('tilt-board');if(!Array.isArray(board))board=[];
+const fresh=()=>{const n=Date.now();board=board.filter(e=>e&&e.k>0&&e.n>=0&&n-e.at<DAY&&e.at<=n+6e4);keep('tilt-board',board);return board};
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+// Rounds of different lengths can't be compared, so each length has its own ranking. The first scores had no length: they were 60 seconds.
+const lenOf=e=>e.len||60,sum=e=>e.n+(e.b||0);const ranks=len=>fresh().filter(e=>lenOf(e)==len).sort((a,b)=>sum(b)-sum(a)||a.at-b.at);
+let shown=60;const lens=()=>{const have=LENGTHS.filter(n=>fresh().some(e=>lenOf(e)==n));if(!have.includes(shown))shown=have.includes(st.secs)?st.secs:have[0]||60;$('lens').innerHTML=have.map(n=>`<button data-n="${n}" aria-pressed="${n==shown}">${n} sec</button>`).join('');$('lens').hidden=!have.length;drawRanks('ranks2',null,99,shown)};
+const drawRanks=(id,me,max=99,len=60)=>{const l=ranks(len);$(id).innerHTML=l.map((e,i)=>i<max||e==me?`<li data-k="${e.k}"${e==me?' class="me"':''}><i>${1+l.findIndex(x=>sum(x)==sum(e))}</i><div><button class="nm">${esc(e.name||(e==me?'This round':`Round ${e.k}`))}</button><small>${esc(e.pack)}, ${clock(e.at)}${e.b?`, ${e.n} + ${e.b} bonus`:''}</small></div><strong>${sum(e)}</strong></li>`:'').join('')||'<li><div><b>No scores yet</b><small>Play a round to get on the board.</small></div></li>';$('toBoard').hidden=!board.length;return l};
+// Tap a score to name it, like an arcade machine. Any text, kept on this phone with the score.
+const redraw=()=>{drawRanks('ranks',entry,5,st.secs);lens()};
+for(const id of ['ranks','ranks2'])$(id).onclick=ev=>{const li=ev.target.closest('li[data-k]');if(!li||li.querySelector('form'))return;const e=board.find(e=>e.k==li.dataset.k);if(!e)return;const f=document.createElement('form'),x=document.createElement('input');x.maxLength=16;x.value=e.name||'';x.placeholder='Name';x.setAttribute('aria-label','Name for this score');x.autocomplete='off';x.setAttribute('autocapitalize','characters');x.enterKeyHint='done';f.append(x);li.querySelector('.nm').replaceWith(f);
+ let over=false;const save=()=>{if(over)return;over=true;const t=x.value.replace(/\s+/g,' ').trim().slice(0,16);t?e.name=t:delete e.name;keep('tilt-board',board);redraw()};f.onsubmit=v=>{v.preventDefault();save()};x.onblur=save;x.focus();x.select()};
+let entry=null,counting,picks=[];
+// ---- Bonus: one question about an answer the player got right. The wheel decides what it's worth. ----
+let asked=load('tilt-asked');if(!Array.isArray(asked))asked=[];
+const qKey=(w,q)=>DECK.id+'|'+w+'|'+q[1].slice(0,40),isNew=(w,q)=>!asked.includes(qKey(w,q));
+const offer=()=>{const Q=QUIZ[DECK?.id],ok=Q&&entry&&entry.b==null?log.filter(x=>x.r=='yes'&&Q[x.w]).map(x=>x.w):[];picks=picks.filter(w=>ok.includes(w));
+ const more=ok.filter(w=>!picks.includes(w)).sort(()=>Math.random()-.5).sort((a,b)=>Q[b].some(q=>isNew(b,q))-Q[a].some(q=>isNew(a,q)));picks.push(...more.slice(0,3-picks.length));
+ $('offer').hidden=!picks.length;$('picks').innerHTML=picks.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')};
+const WHEEL={1:[1,2,1,3,1,2,1,2],2:[2,3,2,5,3,2,'x2',3]},SLICE=['#ffc933','#ff8fb8','#7fe0d0','#fff7f2'];
+const face=v=>v=='x2'?'DOUBLE':'+'+v,wheel=k=>WHEEL[k].map((v,i)=>{const a=(i-.5)*Math.PI/4,b=(i+.5)*Math.PI/4,x2=v=='x2';return `<path d="M0 0L${100*Math.sin(a)} ${-100*Math.cos(a)}A100 100 0 0 1 ${100*Math.sin(b)} ${-100*Math.cos(b)}z" fill="${x2?'#b3202e':SLICE[i%4]}" stroke="#241a22" stroke-width="2"/><text x="0" y="${x2?-68:-60}" transform="rotate(${i*45})" text-anchor="middle" font-size="${x2?15:30}" font-weight="800" fill="${x2?'#fff':'#241a22'}" font-family="inherit">${face(v)}</text>`}).join('')+'<circle r="13" fill="#241a22" stroke="#fff7f2" stroke-width="3"/>';
+let bw='',bq=null,worth=0,bTimer,bEnd;const bShow=id=>{for(const i of ['bPick','bSpin','bAsk'])$(i).hidden=i!=id};
+const bStop=()=>{clearTimeout(bTimer);clearInterval(bEnd)};
+$('picks').onclick=e=>{const w=e.target.dataset.w;if(!w)return;bw=w;$('bWord').textContent=w;$('noBonus').hidden=false;$('bDone').hidden=true;const has=d=>QUIZ[DECK.id][w].some(q=>q[0]==d);
+ $('wheels').innerHTML=[[1,'Easy','+1 to +3'],[2,'Hard','+2 to +5, or DOUBLE']].filter(x=>has(x[0])).map(([k,t,d])=>`<button data-d="${k}"><svg viewBox="-104 -104 208 208" aria-hidden="true">${wheel(k)}</svg><b>${t}</b>${d}</button>`).join('');bShow('bPick');show('bonus')};
+$('wheels').onclick=e=>{const d=+e.target.closest('[data-d]')?.dataset.d;if(!d)return;const all=QUIZ[DECK.id][bw].filter(q=>q[0]==d),pool=all.filter(q=>isNew(bw,q)),from=pool.length?pool:all;bq=from[Math.random()*from.length|0];asked=[...asked.filter(k=>k!=qKey(bw,bq)),qKey(bw,bq)].slice(-4000);keep('tilt-asked',asked);
+ const i=Math.random()*8|0,v=WHEEL[d][i],n=entry?.n||0;worth=v=='x2'?Math.max(n,5):v;$('noBonus').hidden=true;$('stake').textContent='';bShow('bSpin');const el=$('wheel'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,ms=calm?300:3500;el.innerHTML=wheel(d);el.style.transition='none';el.style.transform='rotate(0deg)';el.getBoundingClientRect();el.style.transition='';el.style.transform=`rotate(${(calm?0:1800)-i*45+(Math.random()*30-15)}deg)`;
+ if(!calm){let prev=0,turned=0;const t0=performance.now(),watch=t=>{const m=new DOMMatrix(getComputedStyle(el).transform);let a=Math.atan2(m.b,m.a)*180/Math.PI,d=a-prev;if(d<-90)d+=360;prev=a;const was=Math.floor((turned+22.5)/45);turned+=d;if(Math.floor((turned+22.5)/45)!=was)clack(.16);if(t-t0<ms&&!$('bSpin').hidden)requestAnimationFrame(watch)};requestAnimationFrame(watch)}
+ bStop();bTimer=setTimeout(()=>{$('stake').textContent=v=='x2'?`DOUBLE! +${worth}`:'+'+worth;land(v=='x2'||v==5);if(v=='x2'||v==5)party(8);bTimer=setTimeout(()=>{drama();bTimer=setTimeout(ask,DRAMA*1000)},1300)},ms)};
+const ask=()=>{bShow('bAsk');$('worth').textContent=`For ${worth} point${worth==1?'':'s'}`;$('bQ').textContent=bq[1];$('bSays').textContent='';$('bA').innerHTML=bq.slice(2,5).map((t,i)=>[t,i]).sort(()=>Math.random()-.5).map(([t,i])=>`<button data-i="${i}">${esc(t)}</button>`).join('');
+ const T=30,t0=performance.now();let last=T;const bar=$('bTime').firstElementChild;bar.style.width='100%';bEnd=setInterval(()=>{const l=T-(performance.now()-t0)/1e3;bar.style.width=Math.max(0,l/T*100)+'%';const c=Math.ceil(l);if(c!=last){last=c;if(c<=5&&c>0)S.tick();else tock(c)}if(l<=0)settle(-1)},100)};
+const settle=i=>{bStop();const won=i==0;for(const b of $('bA').children){b.disabled=true;if(b.dataset.i=='0')b.className='yes';else if(b.dataset.i==i)b.className='no'}
+ if(entry){entry.b=won?worth:0;keep('tilt-board',board)}$('bSays').textContent=won?`+${worth} bonus!`:i<0?"Time's up. No bonus this time.":'Not this time.';if(won){cheer(worth);party(worth*2)}else trombone();$('bDone').hidden=false;$('bDone').focus()};
+$('bA').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)settle(+b.dataset.i)};
+$('noBonus').onclick=()=>{bStop();show('done')};
+$('bDone').onclick=()=>{show('done');$('done').firstElementChild.scrollTop=0;results();const add=entry?.b||0;if(add){const n=entry.n;let k=0;$('score').textContent=n;counting=setInterval(()=>{k++;$('score').textContent=n+k;coin(k-1);if(k>=add)clearInterval(counting)},Math.max(70,Math.min(170,1800/add)))}const l=ranks(st.secs);$('line').textContent=(l[0]==entry&&l.length>1?'Top of the board! ':'')+`${entry?.n??0} right${entry?.b?` + ${entry.b} bonus`:', no bonus'}`};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('bonus').hidden&&!$('bAsk').hidden&&$('bDone').hidden)settle(-1)});
+const finish=()=>{phase='idle';letOff();const n=log.filter(x=>x.r=='yes').length,before=ranks(st.secs);entry=null;
+ if(log.some(x=>x.r!='left')){entry={k:1+Math.max(0,...board.map(e=>e.k)),n,pack:DECK.title,at:Date.now(),len:st.secs};board.push(entry);keep('tilt-board',board);played(DECK.id,1)}
+ const top=before[0]?sum(before[0]):0;picks=[];show('done');$('done').firstElementChild.scrollTop=0;results();
+ $('line').textContent=!n?(entry?'Tough round. Shake it off.':'No words this time'):before.length&&n>top?'New high score!':before.length&&n==top?'Tied for the lead!':n==1?'word right!':'words right!';
+ if(n&&(!before.length||n>=top)&&before.length)$('line').textContent+=n==1?' 1 word right':` ${n} words right`;
+ cheer(n);if(n){party(n);clearInterval(counting);let k=0;$('score').textContent=0;counting=setInterval(()=>{$('score').textContent=++k;if(k>=n)clearInterval(counting)},Math.min(90,900/n))}};
+const results=()=>{clearInterval(counting);const n=log.filter(x=>x.r=='yes').length;$('score').textContent=n+(entry?.b||0);if(entry){entry.n=n;keep('tilt-board',board)}offer();
+ $('uncount').hidden=!entry;$('fix').hidden=!log.length;
+ $('ranksFor').textContent=`Leaderboard, ${st.secs} seconds`;drawRanks('ranks',entry,5,st.secs);
+ $('list').replaceChildren(...log.map(x=>{const li=document.createElement('li'),b=document.createElement('button'),a=document.createElement('span'),r=document.createElement('span');a.textContent=x.w;r.textContent={yes:'Got it',no:'Passed',left:'Ran out of time'}[x.r];b.className=x.r=='yes'?'y':'n';b.append(a,r);b.onclick=()=>{x.r=x.r=='yes'?'no':'yes';results();$('line').textContent=log.filter(x=>x.r=='yes').length==1?'word right!':'words right!'};li.append(b);return li}))};
+$('uncount').onclick=()=>{played(DECK.id,-1);board=board.filter(e=>e!=entry);entry=null;keep('tilt-board',board);results();$('line').textContent="This round doesn't count"};
+$('toBoard').onclick=()=>{$('wipe').textContent='Start a new leaderboard';shown=st.secs;lens();show('board')};$('lens').onclick=e=>{if(e.target.dataset.n){shown=+e.target.dataset.n;lens()}};$('fromBoard').onclick=()=>show('home');
+$('wipe').onclick=()=>{const b=$('wipe');if(b.textContent!='Tap again to clear every score'){b.textContent='Tap again to clear every score';return}board=[];keep('tilt-board',board);b.textContent='Start a new leaderboard';lens()};
+// ---- Confetti: more words, more paper ----
+const party=n=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('confetti'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,col=['#ffc933','#ff7eb6','#7fd1e0','#b8f24a','#ff8a5c','#fff7f2'];c.hidden=false;
+ const bits=Array.from({length:Math.min(170,50+n*10)},(_,i)=>({x:i%2?-10:W+10,y:H*(.35+Math.random()*.25),vx:(i%2?1:-1)*(3+Math.random()*9)*W/390,vy:-6-Math.random()*11,s:6+Math.random()*7,a:Math.random()*6,v:(Math.random()-.5)*.3,c:col[i%6]}));let last=performance.now(),t0=last;
+ const step=t=>{const d=Math.min(3,(t-last)/16.7);last=t;x.clearRect(0,0,W,H);for(const b of bits){b.vy+=.34*d;b.vx*=1-.018*d;b.x+=b.vx*d;b.y+=b.vy*d;b.a+=b.v*d;x.save();x.translate(b.x,b.y);x.rotate(b.a);x.fillStyle=b.c;x.fillRect(-b.s/2,-b.s/2*Math.abs(Math.cos(b.a*2)),b.s,b.s*Math.abs(Math.cos(b.a*2))+1);x.restore()}
+  if(t-t0<3600&&(!$('done').hidden||!$('bonus').hidden))requestAnimationFrame(step);else c.hidden=true};requestAnimationFrame(step)};
+const stop=()=>{clearInterval(timer);clearTimeout(ready);clearTimeout(tapNext)};
+$('yes').onclick=e=>{e.stopPropagation();mark(true)};$('no').onclick=e=>{e.stopPropagation();mark(false)};
+$('end').onclick=e=>{e.stopPropagation();stop();if(phase=='place'||phase=='count'){phase='idle';letOff();show('setup')}else{if(phase=='play')log.push({...cur,r:'left'});finish()}};
+$('play').onclick=()=>{if(phase=='place')count();else if(phase=='paused'){phase='play';armed=false;last=performance.now();timer=setInterval(tick,100);sides(mode=='thumbs');stayOn();wake();say(cur.w)}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(phase=='count'){stop();place()}else if(phase=='play'||phase=='flash'){stop();if(phase=='flash')draw();phase='paused';sides(false);say('Paused','Tap to carry on')}});
+let busy=false;
+const start=async()=>{if(busy)return;busy=true;wake();stayOn();mode='tilt';const b=$('start');b.textContent='Checking tilt';const ok=await tiltReady();b.textContent='Start';busy=false;if(ok){$('note').hidden=true;place()}else{letOff();show('setup');noTilt()}};
+
+$('start').onclick=start;$('again').onclick=()=>{if(mode=='thumbs'){wake();stayOn();place()}else start()};$('back').onclick=()=>show('setup');
+
+// ---- Setup choices ----
+const chips=()=>{const all=ps.topics.length==DECK.topics.length;$('topics').innerHTML=`<button data-t="all" aria-pressed="${all}">Everything</button>`+DECK.topics.map(t=>`<button data-t="${t.id}" aria-pressed="${!all&&ps.topics.includes(t.id)}">${esc(t.name)}</button>`).join('');
+ $('times').innerHTML=LENGTHS.map(n=>`<button data-n="${n}" aria-pressed="${n==st.secs}">${n} sec</button>`).join('');$('sound').setAttribute('aria-pressed',st.sound);$('sound').textContent=st.sound?'Sound on':'Sound off';
+ for(const b of $('holds').children)b.setAttribute('aria-pressed',b.dataset.h==st.hold);
+ $('how').textContent=(st.hold=='head'?'Sideways on your forehead, screen facing out.':'Upright like a normal phone, screen facing your friends.')+` You get ${st.secs} seconds. Tip`+' it down to the floor for each right answer, or up to the ceiling to pass.';save();saveSt()};
+$('holds').onclick=e=>{const b=e.target.closest('button');if(b){st.hold=b.dataset.h;chips()}};
+$('topics').onclick=e=>{const t=e.target.dataset.t;if(!t)return;const ids=DECK.topics.map(x=>x.id);if(t=='all'||ps.topics.length==ids.length)ps.topics=t=='all'?ids:[t];else ps.topics=ps.topics.includes(t)?ps.topics.filter(x=>x!=t):[...ps.topics,t];if(!ps.topics.length)ps.topics=ids;chips()};
+$('times').onclick=e=>{if(e.target.dataset.n){st.secs=+e.target.dataset.n;chips()}};$('sound').onclick=()=>{st.sound=!st.sound;chips()};$('test').onclick=()=>{wake();st.sound=true;chips();S.good()};$('testPass').onclick=()=>{wake();st.sound=true;chips();S.pass()};
+menu();drawRanks('ranks2');if($('make').hidden)show('home');if(!OFFLINE)useDb();
+}
+</script></body></html>
